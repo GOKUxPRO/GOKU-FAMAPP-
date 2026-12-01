@@ -4,12 +4,21 @@
     "type": "project",
     "require": {
         "php": ">=8.0",
-        "kreait/firebase-php": "^7.0",
-        "firebase/php-jwt": "^6.0"
+        "kreait/firebase-php": "^8.0",
+        "firebase/php-jwt": "^7.0.2"
     },
     "autoload": {
         "psr-4": {
             "GOKUxFAM\\": "src/"
         }
+    },
+    "config": {
+        "allow-plugins": {
+            "composer/package-versions-deprecated": true,
+            "symfony/thanks": true
+        }
+    },
+    "replace": {
+        "firebase/php-jwt": "*"
     }
 }
