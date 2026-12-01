@@ -1,3 +1,10 @@
+<?php
+// 1. Auth ફાઇલ લોડ કરો
+require_once __DIR__ . '/../src/auth.php';
+
+// 2. યુઝર લોગિન છે કે નહીં તે ચેક કરો
+$user = current_user();
+?>
 <!doctype html>
 <html lang="en">
 <head>
@@ -15,7 +22,7 @@
 <!-- ================= NAV ================= -->
 <header class="nav">
   <div class="shell nav-inner">
-    <a class="brand" href="index.html">
+    <a class="brand" href="index.php">
       <span class="brand-mark">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
@@ -29,10 +36,25 @@
       <li><a href="#checkout">Checkout</a></li>
       <li><a href="#features">Features</a></li>
     </ul>
-    <div class="nav-actions">
-      <a class="login" href="login.php">Sign in</a>
-      <a class="nav-cta" href="register.php">Get API key <span>↗</span></a>
+    
+    <!-- Navbar Actions (Dynamic) -->
+    <div class="nav-actions" style="display: flex; align-items: center; gap: 15px;">
+      <?php if ($user): ?>
+        <!-- જો લોગિન હોય તો આ દેખાશે -->
+        <div class="user-profile" style="display: flex; align-items: center; gap: 10px;">
+          <?php if (!empty($user['picture'])): ?>
+            <img src="<?= htmlspecialchars($user['picture']) ?>" alt="Profile" style="width: 34px; height: 34px; border-radius: 50%; border: 2px solid #3b82f6;">
+          <?php endif; ?>
+          <span style="color: #fff; font-weight: 500; font-size: 14px; display: none; md:display: inline-block;"><?= htmlspecialchars($user['name'] ?? 'User') ?></span>
+          <button onclick="logout()" style="background: #ef4444; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: inherit;">Logout</button>
+        </div>
+      <?php else: ?>
+        <!-- જો લોગિન ના હોય તો આ દેખાશે -->
+        <a class="login" href="login.html">Sign in</a>
+        <a class="nav-cta" href="register.php">Get API key <span>↗</span></a>
+      <?php endif; ?>
     </div>
+
     <button class="menu" aria-label="Menu" onclick="toggleMobileNav()">
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M4 7h16M4 12h16M4 17h16"/>
@@ -47,8 +69,13 @@
   <a href="#checkout">Checkout</a>
   <a href="#features">Features</a>
   <div class="mobile-menu-actions">
-    <a class="mobile-register" href="register.php">Register</a>
-    <a class="mobile-login" href="login.php">Login</a>
+    <?php if ($user): ?>
+      <div style="padding: 10px; color: #fff; text-align: center; font-weight: bold;">Hello, <?= htmlspecialchars($user['name'] ?? 'User') ?></div>
+      <a class="mobile-login" href="#" onclick="logout()" style="background:#ef4444; color:white;">Logout</a>
+    <?php else: ?>
+      <a class="mobile-register" href="register.php">Register</a>
+      <a class="mobile-login" href="login.html">Login</a>
+    <?php endif; ?>
   </div>
 </nav>
 <div id="mobile-overlay" class="mobile-overlay" onclick="closeMobileNav()"></div>
@@ -77,7 +104,11 @@
       </div>
       <div class="hero-actions-wrap">
         <div class="hero-actions">
-          <a class="primary" href="register.php">Create an account <span>→</span></a>
+          <?php if ($user): ?>
+             <a class="primary" href="#api">Go to Dashboard <span>→</span></a>
+          <?php else: ?>
+             <a class="primary" href="register.php">Create an account <span>→</span></a>
+          <?php endif; ?>
           <a class="secondary" href="#api">Read the API <span>↗</span></a>
         </div>
       </div>
@@ -240,7 +271,6 @@
         </div>
       </div>
 
-      <!-- CSS-only mockup (no external image needed) -->
       <div class="checkout-panel">
         <div style="width:100%; max-width:340px; background:#fff; border-radius:20px; padding:32px 24px; text-align:center; border:1px solid #e2e8f0;">
           <div style="width:52px;height:52px;margin:0 auto 16px;display:grid;place-items:center;border-radius:50%;background:#dbeafe;color:#2563eb;">
@@ -262,7 +292,7 @@
   </div>
 </section>
 
-<!-- ================= FEATURES (only real) ================= -->
+<!-- ================= FEATURES ================= -->
 <section id="features" class="section section-dark">
   <div class="shell">
     <div style="text-align:center; max-width:600px; margin:0 auto 60px;">
@@ -347,7 +377,11 @@
         <h2>Start accepting UPI payments.</h2>
         <p>Create an account, connect Gmail, and get your first webhook in minutes. No KYC, no monthly fees.</p>
       </div>
-      <a class="primary" href="register.php">Create an account <span>→</span></a>
+      <?php if ($user): ?>
+        <a class="primary" href="#api">Go to Dashboard <span>→</span></a>
+      <?php else: ?>
+        <a class="primary" href="register.php">Create an account <span>→</span></a>
+      <?php endif; ?>
     </div>
   </div>
 </section>
@@ -359,7 +393,7 @@
   <div class="shell">
     <div class="foot-grid">
       <div class="foot-brand">
-        <a class="brand" href="index.html" style="color:#fff;font-size:15px;">
+        <a class="brand" href="index.php" style="color:#fff;font-size:15px;">
           <span class="brand-mark">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           </span>
@@ -376,7 +410,11 @@
       <div class="foot-col">
         <b>Account</b>
         <a href="register.php">Register</a>
-        <a href="login.php">Sign in</a>
+        <?php if ($user): ?>
+          <a href="#" onclick="logout()">Logout</a>
+        <?php else: ?>
+          <a href="login.html">Sign in</a>
+        <?php endif; ?>
       </div>
       <div class="foot-col">
         <b>Legal</b>
@@ -391,12 +429,18 @@
   </div>
 </footer>
 
-<!-- ================= Back to top ================= -->
 <a href="#" class="back-to-top" id="backToTop" aria-label="Back to top">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
 </a>
 
 <script>
+  // ===== Logout Function =====
+  function logout() {
+    fetch('/logout.php', { method: 'POST' })
+      .then(() => window.location.href = '/login.html')
+      .catch(err => alert('Logout failed'));
+  }
+
   // ===== Mobile nav =====
   function toggleMobileNav() {
     const nav = document.getElementById('mobile-nav');
