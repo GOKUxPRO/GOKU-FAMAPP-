@@ -1,13 +1,10 @@
 <?php
-// Firebase Admin (IMAP/RTDB માટે)
-define('FIREBASE_DB_URL', getenv('FIREBASE_DB_URL') ?: 'https://your-project.firebaseio.com');
-define('FIREBASE_CREDENTIALS', getenv('FIREBASE_CREDENTIALS') ?: ''); // service account JSON path
+// Firebase Config (બેકએન્ડ માટે)
+define('FIREBASE_PROJECT_ID', 'gokuxpro-f5524');
+define('FIREBASE_DB_URL', 'https://gokuxpro-f5524-default-rtdb.firebaseio.com');
 
-// Google Login માટે (Firebase Auth)
-define('FIREBASE_PROJECT_ID',  getenv('FIREBASE_PROJECT_ID')  ?: 'your-project-id');
-define('FIREBASE_WEB_API_KEY', getenv('FIREBASE_WEB_API_KEY') ?: '');
-define('FIREBASE_AUTH_DOMAIN', getenv('FIREBASE_AUTH_DOMAIN') ?: 'your-project.firebaseapp.com');
+// સિક્યોરિટી કી (તમે તમારી મરજી મુજબની કોઈ પણ લાંબી સ્ટ્રિંગ મૂકી શકો છો)
+define('ENCRYPTION_KEY', 'gokuxfam_super_secret_key_1234567890');
 
-// Session / Security
-define('ENCRYPTION_KEY', getenv('ENCRYPTION_KEY') ?: '');
+// API માટે
 define('API_RATE_LIMIT_PER_MINUTE', 30);
