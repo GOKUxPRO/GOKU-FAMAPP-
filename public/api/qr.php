@@ -1,40 +1,49 @@
 <?php
-require_once __DIR__ . '/../../src/auth.php';
+require_once __DIR__ . '/../../config.php';
 header('Content-Type: application/json');
 
-$user = require_auth(); // યુઝર લોગિન હોવો જોઈએ
-
+// સેશનની જગ્યાએ API Key થી યુઝર ચેક કરો
+$apiKey = $_GET['api_key'] ?? '';
 $amount = $_GET['amount'] ?? '';
-if (empty($amount)) {
+
+if (empty($apiKey) || empty($amount)) {
     http_response_code(400);
-    echo json_encode(['error' => 'Amount required']);
+    echo json_encode(['error' => 'Missing parameters: api_key and amount are required']);
     exit;
 }
 
-// ડેટાબેઝમાંથી યુઝરની UPI ID મેળવો
-$uid = $user['uid'];
-$url = rtrim(FIREBASE_DB_URL, '/') . '/users/' . rawurlencode($uid) . '/settings/upi_id.json';
-$ch = curl_init($url);
+// Firebase માં API Key વાળો યુઝર શોધો
+$searchUrl = rtrim(FIREBASE_DB_URL, '/') . '/users.json?orderBy="api_key"&equalTo="' . urlencode($apiKey) . '"';
+$ch = curl_init($searchUrl);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-$upi_id = json_decode(curl_exec($ch), true);
+$users = json_decode(curl_exec($ch), true);
 curl_close($ch);
+
+if (empty($users)) {
+    http_response_code(401);
+    echo json_encode(['error' => 'Invalid API Key']);
+    exit;
+}
+
+// પહેલો યુઝર મેળવો
+$userData = reset($users);
+$uid = $userData['uid'];
+$upi_id = $userData['settings']['upi_id'] ?? '';
 
 if (empty($upi_id)) {
     http_response_code(400);
-    echo json_encode(['error' => 'Please connect your FamPay UPI ID in settings first.']);
+    echo json_encode(['error' => 'User has not connected FamPay UPI ID']);
     exit;
 }
 
 // 1. યુનિક ઓર્ડર ID બનાવો
 $orderId = 'order_' . strtoupper(bin2hex(random_bytes(3)));
 
-// 2. UPI લિંક બનાવો
+// 2. UPI લિંક અને QR બનાવો
 $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=FamGateway&am=" . urlencode($amount) . "&cu=INR";
-
-// 3. QR કોડની ઇમેજ URL બનાવો
 $qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" . urlencode($upiUri);
 
-// 4. ડેટાબેઝમાં ઓર્ડર સેવ કરો
+// 3. ડેટાબેઝમાં ઓર્ડર સેવ કરો
 $orderData = [
     'order_id'   => $orderId,
     'user_uid'   => $uid,
