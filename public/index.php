@@ -40,6 +40,9 @@ $user = current_user();
     <!-- Navbar Actions (Dynamic) -->
     <div class="nav-actions" style="display: flex; align-items: center; gap: 15px;">
       <?php if ($user): ?>
+        <!-- 🔥 નવું બટન: API અને Gmail કનેક્ટ કરવા માટે -->
+        <a href="settings.php" style="background: #3b82f6; color: white; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 14px; margin-right: 5px;">Connect API</a>
+
         <!-- જો લોગિન હોય તો આ દેખાશે -->
         <div class="user-profile" style="display: flex; align-items: center; gap: 10px;">
           <?php if (!empty($user['picture'])): ?>
@@ -71,6 +74,8 @@ $user = current_user();
   <div class="mobile-menu-actions">
     <?php if ($user): ?>
       <div style="padding: 10px; color: #fff; text-align: center; font-weight: bold;">Hello, <?= htmlspecialchars($user['name'] ?? 'User') ?></div>
+      <!-- નવું બટન -->
+      <a class="mobile-login" href="settings.php" style="background:#3b82f6; color:white; margin-bottom: 5px;">Connect API</a>
       <a class="mobile-login" href="#" onclick="logout()" style="background:#ef4444; color:white;">Logout</a>
     <?php else: ?>
       <a class="mobile-register" href="register.php">Register</a>
@@ -105,7 +110,7 @@ $user = current_user();
       <div class="hero-actions-wrap">
         <div class="hero-actions">
           <?php if ($user): ?>
-             <a class="primary" href="#api">Go to Dashboard <span>→</span></a>
+             <a class="primary" href="settings.php">Connect API & Get Key <span>→</span></a>
           <?php else: ?>
              <a class="primary" href="register.php">Create an account <span>→</span></a>
           <?php endif; ?>
@@ -378,7 +383,7 @@ $user = current_user();
         <p>Create an account, connect Gmail, and get your first webhook in minutes. No KYC, no monthly fees.</p>
       </div>
       <?php if ($user): ?>
-        <a class="primary" href="#api">Go to Dashboard <span>→</span></a>
+        <a class="primary" href="settings.php">Connect API & Get Key <span>→</span></a>
       <?php else: ?>
         <a class="primary" href="register.php">Create an account <span>→</span></a>
       <?php endif; ?>
@@ -411,6 +416,7 @@ $user = current_user();
         <b>Account</b>
         <a href="register.php">Register</a>
         <?php if ($user): ?>
+          <a href="settings.php">Connect API</a>
           <a href="#" onclick="logout()">Logout</a>
         <?php else: ?>
           <a href="login.html">Sign in</a>
