@@ -11,39 +11,39 @@ if (empty($apiKey) || empty($amount)) {
     exit;
 }
 
-// Firebase માં API Key વાળો યુઝર શોધો
-$searchUrl = rtrim(FIREBASE_DB_URL, '/') . '/users.json?orderBy="api_key"&equalTo="' . urlencode($apiKey) . '"';
-$ch = curl_init($searchUrl);
+// 🔥 ફેરફાર: orderBy વાપરવાને બદલે આપણે બધા યુઝર્સ લાવીશું અને લૂપ ચલાવીશું
+$usersUrl = rtrim(FIREBASE_DB_URL, '/') . '/users.json';
+$ch = curl_init($usersUrl);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 $response = curl_exec($ch);
 curl_close($ch);
 
-$users = json_decode($response, true);
+$allUsers = json_decode($response, true);
 
-// 🔥 સેફ્ટી ચેક: જો ફાયરબેઝ એરર આપે (એરે ના મળે) તો ક્રેશ ના થાય
-if (!is_array($users)) {
+if (!is_array($allUsers)) {
     http_response_code(500);
-    echo json_encode(['error' => 'Database query failed', 'details' => $response]);
+    echo json_encode(['error' => 'Database query failed. Check Firebase rules.']);
     exit;
 }
 
-if (empty($users)) {
+$userData = null;
+$uid = null;
+
+// બધા યુઝર્સમાં લૂપ ચલાવો અને API Key મેચ કરો
+foreach ($allUsers as $userId => $user) {
+    if (isset($user['api_key']) && $user['api_key'] === $apiKey) {
+        $userData = $user;
+        $uid = $userId;
+        break;
+    }
+}
+
+if (!$userData) {
     http_response_code(401);
-    echo json_encode(['error' => 'Invalid API Key or User not found']);
+    echo json_encode(['error' => 'Invalid API Key']);
     exit;
 }
 
-// પહેલો યુઝર મેળવો
-$userData = reset($users);
-
-// 🔥 સેફ્ટી ચેક: ખાતરી કરો કે યુઝરનો ડેટા ખરેખર એરે છે
-if (!is_array($userData)) {
-    http_response_code(500);
-    echo json_encode(['error' => 'Invalid user data format']);
-    exit;
-}
-
-$uid = $userData['uid'] ?? '';
 $upi_id = $userData['settings']['upi_id'] ?? '';
 
 if (empty($upi_id)) {
