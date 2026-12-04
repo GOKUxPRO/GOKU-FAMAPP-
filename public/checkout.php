@@ -17,15 +17,17 @@ if (!$order) {
     die("Order not found!");
 }
 
-// UPI લિંક ફરીથી બનાવો (જેથી QR માં પાસ કરી શકાય)
-$upiUri = "upi://pay?pa=" . urlencode($order['upi_id'] ?? '') . "&pn=FamGateway&am=" . urlencode($order['amount']) . "&cu=INR";
+// 🔥 FIX: UPI ID અને Amount ને એન્કોડ કર્યા વગર લિંક બનાવો
+$upi_id = $order['upi_id'] ?? '';
+$amount = $order['amount'] ?? '';
+$upiUri = "upi://pay?pa=" . $upi_id . "&pn=FamGateway&am=" . $amount . "&cu=INR";
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pay ₹<?= htmlspecialchars($order['amount']) ?> - FamGateway</title>
+    <title>Pay ₹<?= htmlspecialchars($amount) ?> - FamGateway</title>
     <style>
         * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
         body { background: #0f172a; color: #e2e8f0; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -37,7 +39,7 @@ $upiUri = "upi://pay?pa=" . urlencode($order['upi_id'] ?? '') . "&pn=FamGateway&
         
         /* QR કોડ માટેનું કન્ટેનર */
         #qrcode { background: #fff; padding: 15px; border-radius: 16px; display: inline-block; margin-bottom: 20px; }
-        #qrcode img { display: block; }
+        #qrcode img, #qrcode canvas { display: block; }
         
         .upi-box { background: #0f172a; padding: 12px; border-radius: 10px; font-family: monospace; font-size: 14px; border: 1px dashed #475569; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .copy-btn { background: #3b82f6; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: bold; }
@@ -54,14 +56,14 @@ $upiUri = "upi://pay?pa=" . urlencode($order['upi_id'] ?? '') . "&pn=FamGateway&
         </div>
         
         <div class="amount-label">Amount to pay</div>
-        <div class="amount">₹<?= htmlspecialchars($order['amount']) ?></div>
+        <div class="amount">₹<?= htmlspecialchars($amount) ?></div>
         
-        <!-- 🔥 અહીં QR કોડ જનરેટ થશે (એક્સટર્નલ ઇમેજ વગર) -->
+        <!-- QR કોડ અહીં જનરેટ થશે -->
         <div id="qrcode"></div>
 
         <div class="upi-box">
-            <span><?= htmlspecialchars($order['upi_id'] ?? '') ?></span>
-            <button class="copy-btn" onclick="copyUpi('<?= htmlspecialchars($order['upi_id'] ?? '') ?>')">COPY</button>
+            <span><?= htmlspecialchars($upi_id) ?></span>
+            <button class="copy-btn" onclick="copyUpi('<?= htmlspecialchars($upi_id) ?>')">COPY</button>
         </div>
 
         <div class="loading-text">
@@ -70,21 +72,21 @@ $upiUri = "upi://pay?pa=" . urlencode($order['upi_id'] ?? '') . "&pn=FamGateway&
         </div>
     </div>
 
-    <!-- QR કોડ જનરેટ કરવા માટેની લાઇબ્રેરી (CDN) -->
+    <!-- QR જનરેટ કરવા માટેની JavaScript લાઇબ્રેરી -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
-        // 1. QR કોડ બનાવો
+        // 1. બ્રાઉઝરમાં QR કોડ બનાવો
         var upiLink = "<?= $upiUri ?>";
         new QRCode(document.getElementById("qrcode"), {
             text: upiLink,
-            width: 200,
-            height: 200,
+            width: 220,
+            height: 220,
             colorDark : "#000000",
             colorLight : "#ffffff",
-            correctLevel : QRCode.CorrectLevel.H
+            correctLevel : QRCode.CorrectLevel.M // સ્કેનિંગ માટે ઓપ્ટિમાઇઝ કરેલું લેવલ
         });
 
-        // 2. પેમેન્ટ ચેક કરવાનું લોજિક
+        // 2. દર 3 સેકન્ડે પેમેન્ટ ચેક કરો
         const orderId = "<?= $orderId ?>";
         const checkStatus = setInterval(() => {
             fetch(`/api/check_status.php?order_id=${orderId}`)
@@ -104,6 +106,7 @@ $upiUri = "upi://pay?pa=" . urlencode($order['upi_id'] ?? '') . "&pn=FamGateway&
                 .catch(err => console.log("Checking...", err));
         }, 3000);
 
+        // 3. UPI ID કોપી કરવાનું ફંક્શન
         function copyUpi(upi) {
             navigator.clipboard.writeText(upi);
             alert("UPI ID Copied!");
