@@ -16,6 +16,9 @@ curl_close($ch);
 if (!$order) {
     die("Order not found!");
 }
+
+// UPI લિંક ફરીથી બનાવો (જેથી QR માં પાસ કરી શકાય)
+$upiUri = "upi://pay?pa=" . urlencode($order['upi_id'] ?? '') . "&pn=FamGateway&am=" . urlencode($order['amount']) . "&cu=INR";
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -31,8 +34,11 @@ if (!$order) {
         .status-badge { display: inline-block; background: #fef08a; color: #854d0e; padding: 6px 16px; border-radius: 99px; font-weight: 700; font-size: 12px; letter-spacing: 0.5px; animation: pulse 2s infinite; }
         .amount-label { font-size: 14px; color: #94a3b8; margin-top: 20px; }
         .amount { font-size: 40px; font-weight: 800; color: #fff; margin: 5px 0 20px; }
-        .qr-container { background: #fff; padding: 15px; border-radius: 16px; display: inline-block; margin-bottom: 20px; }
-        .qr-container img { width: 200px; height: 200px; display: block; }
+        
+        /* QR કોડ માટેનું કન્ટેનર */
+        #qrcode { background: #fff; padding: 15px; border-radius: 16px; display: inline-block; margin-bottom: 20px; }
+        #qrcode img { display: block; }
+        
         .upi-box { background: #0f172a; padding: 12px; border-radius: 10px; font-family: monospace; font-size: 14px; border: 1px dashed #475569; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .copy-btn { background: #3b82f6; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: bold; }
         .loading-text { color: #60a5fa; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -50,9 +56,8 @@ if (!$order) {
         <div class="amount-label">Amount to pay</div>
         <div class="amount">₹<?= htmlspecialchars($order['amount']) ?></div>
         
-        <div class="qr-container">
-            <img src="<?= htmlspecialchars($order['qr_url']) ?>" alt="Scan to Pay">
-        </div>
+        <!-- 🔥 અહીં QR કોડ જનરેટ થશે (એક્સટર્નલ ઇમેજ વગર) -->
+        <div id="qrcode"></div>
 
         <div class="upi-box">
             <span><?= htmlspecialchars($order['upi_id'] ?? '') ?></span>
@@ -65,10 +70,22 @@ if (!$order) {
         </div>
     </div>
 
+    <!-- QR કોડ જનરેટ કરવા માટેની લાઇબ્રેરી (CDN) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
+        // 1. QR કોડ બનાવો
+        var upiLink = "<?= $upiUri ?>";
+        new QRCode(document.getElementById("qrcode"), {
+            text: upiLink,
+            width: 200,
+            height: 200,
+            colorDark : "#000000",
+            colorLight : "#ffffff",
+            correctLevel : QRCode.CorrectLevel.H
+        });
+
+        // 2. પેમેન્ટ ચેક કરવાનું લોજિક
         const orderId = "<?= $orderId ?>";
-        
-        // દર 3 સેકન્ડે ચેક કરશે કે પેમેન્ટ આવ્યું કે નહીં
         const checkStatus = setInterval(() => {
             fetch(`/api/check_status.php?order_id=${orderId}`)
                 .then(res => res.json())
