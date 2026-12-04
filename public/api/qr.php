@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../../config.php';
 header('Content-Type: application/json');
 
-// સેશનની જગ્યાએ API Key થી યુઝર ચેક કરો
 $apiKey = $_GET['api_key'] ?? '';
 $amount = $_GET['amount'] ?? '';
 
@@ -16,23 +15,40 @@ if (empty($apiKey) || empty($amount)) {
 $searchUrl = rtrim(FIREBASE_DB_URL, '/') . '/users.json?orderBy="api_key"&equalTo="' . urlencode($apiKey) . '"';
 $ch = curl_init($searchUrl);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-$users = json_decode(curl_exec($ch), true);
+$response = curl_exec($ch);
 curl_close($ch);
+
+$users = json_decode($response, true);
+
+// 🔥 સેફ્ટી ચેક: જો ફાયરબેઝ એરર આપે (એરે ના મળે) તો ક્રેશ ના થાય
+if (!is_array($users)) {
+    http_response_code(500);
+    echo json_encode(['error' => 'Database query failed', 'details' => $response]);
+    exit;
+}
 
 if (empty($users)) {
     http_response_code(401);
-    echo json_encode(['error' => 'Invalid API Key']);
+    echo json_encode(['error' => 'Invalid API Key or User not found']);
     exit;
 }
 
 // પહેલો યુઝર મેળવો
 $userData = reset($users);
-$uid = $userData['uid'];
+
+// 🔥 સેફ્ટી ચેક: ખાતરી કરો કે યુઝરનો ડેટા ખરેખર એરે છે
+if (!is_array($userData)) {
+    http_response_code(500);
+    echo json_encode(['error' => 'Invalid user data format']);
+    exit;
+}
+
+$uid = $userData['uid'] ?? '';
 $upi_id = $userData['settings']['upi_id'] ?? '';
 
 if (empty($upi_id)) {
     http_response_code(400);
-    echo json_encode(['error' => 'User has not connected FamPay UPI ID']);
+    echo json_encode(['error' => 'User has not connected FamPay UPI ID in settings']);
     exit;
 }
 
@@ -64,6 +80,7 @@ curl_setopt_array($ch, [
 curl_exec($ch);
 curl_close($ch);
 
+// 4. રિસ્પોન્સ પાછો આપો
 echo json_encode([
     'status'   => 'success',
     'order_id' => $orderId,
