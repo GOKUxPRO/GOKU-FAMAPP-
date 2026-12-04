@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../config.php';
 header('Content-Type: application/json');
 
+// 1. પેરામીટર્સ મેળવો
 $apiKey = $_GET['api_key'] ?? '';
 $amount = $_GET['amount'] ?? '';
 
@@ -11,7 +12,7 @@ if (empty($apiKey) || empty($amount)) {
     exit;
 }
 
-// ફાયરબેઝમાંથી બધા યુઝર્સ લાવો (ઇન્ડેક્સ એરર ટાળવા માટે)
+// 2. ફાયરબેઝમાંથી બધા યુઝર્સ લાવો (ઇન્ડેક્સ એરર ટાળવા માટે)
 $usersUrl = rtrim(FIREBASE_DB_URL, '/') . '/users.json';
 $ch = curl_init($usersUrl);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -29,7 +30,7 @@ if (!is_array($allUsers)) {
 $userData = null;
 $uid = null;
 
-// લૂપ ચલાવીને API Key મેચ કરો
+// 3. લૂપ ચલાવીને API Key મેચ કરો
 foreach ($allUsers as $userId => $user) {
     if (isset($user['api_key']) && $user['api_key'] === $apiKey) {
         $userData = $user;
@@ -44,6 +45,7 @@ if (!$userData) {
     exit;
 }
 
+// 4. યુઝરની UPI ID મેળવો
 $upi_id = $userData['settings']['upi_id'] ?? '';
 
 if (empty($upi_id)) {
@@ -52,14 +54,16 @@ if (empty($upi_id)) {
     exit;
 }
 
-// 1. યુનિક ઓર્ડર ID બનાવો
+// 5. યુનિક ઓર્ડર ID બનાવો
 $orderId = 'order_' . strtoupper(bin2hex(random_bytes(3)));
 
-// 2. UPI લિંક બનાવો (અહીં urlencode કાઢી નાખ્યું છે જેથી @ સાચવી શકાય)
+// 6. UPI લિંક બનાવો (🔥 FIX: અહીં કોઈપણ પ્રકારનું urlencode નથી, જેથી @ સચવાય)
 $upiUri = "upi://pay?pa=" . $upi_id . "&pn=FamGateway&am=" . $amount . "&cu=INR";
+
+// QR ઇમેજ બનાવવા માટે લિંકને એન્કોડ કરવી પડે (પણ UPI લિંકને નહીં)
 $qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" . urlencode($upiUri);
 
-// 3. ડેટાબેઝમાં ઓર્ડર સેવ કરો
+// 7. ડેટાબેઝમાં ઓર્ડર સેવ કરો
 $orderData = [
     'order_id'   => $orderId,
     'user_uid'   => $uid,
@@ -82,7 +86,7 @@ curl_setopt_array($ch, [
 curl_exec($ch);
 curl_close($ch);
 
-// 4. રિસ્પોન્સ પાછો આપો
+// 8. રિસ્પોન્સ પાછો આપો
 echo json_encode([
     'status'   => 'success',
     'order_id' => $orderId,
