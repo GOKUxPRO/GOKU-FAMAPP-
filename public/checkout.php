@@ -17,9 +17,10 @@ if (!$order) {
     die("Order not found!");
 }
 
-// 🔥 FIX: UPI ID અને Amount ને એન્કોડ કર્યા વગર લિંક બનાવો
+// 🔥 FIX: UPI ID અને Amount ને એન્કોડ કર્યા વગર સીધી લિંક બનાવો
 $upi_id = $order['upi_id'] ?? '';
 $amount = $order['amount'] ?? '';
+// અહીં કોઈપણ પ્રકારનું urlencode નથી, જેથી @ સચવાય
 $upiUri = "upi://pay?pa=" . $upi_id . "&pn=FamGateway&am=" . $amount . "&cu=INR";
 ?>
 <!DOCTYPE html>
