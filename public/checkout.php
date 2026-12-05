@@ -50,9 +50,10 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode("GOKUxFAMAAP
         
         /* Top Header */
         .header { padding: 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
-        .brand { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 15px; }
-        .brand-logo { width: 28px; height: 28px; background: #2563eb; border-radius: 8px; display: flex; justify-content: center; align-items: center; color: white; font-weight: 900; font-size: 18px; }
-        .brand-text span { color: #2563eb; }
+        .brand { display: flex; align-items: center; margin-bottom: 15px; }
+        /* 🔥 Main Logo size adjust kari che */
+        .brand img { height: 35px; object-fit: contain; }
+        
         .order-total-label { font-size: 12px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; }
         .order-total-amount { font-size: 36px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 5px; }
         .order-total-amount span { font-size: 16px; color: #64748b; font-weight: 600; }
@@ -64,8 +65,11 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode("GOKUxFAMAAP
         .qr-wrapper { display: flex; justify-content: center; margin-bottom: 20px; position: relative; }
         .qr-container { padding: 15px; border: 2px dashed #cbd5e1; border-radius: 16px; position: relative; background: #fff; }
         #qrcode img { margin: 0 auto; }
-        /* UPI Logo in center */
-        .upi-logo-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 5px; border-radius: 8px; width: 60px; display: flex; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        
+        /* 🔥 UPI Logo in center */
+        .upi-logo-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 5px; border-radius: 8px; width: 65px; display: flex; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .upi-logo-overlay img { width: 100%; height: auto; object-fit: contain; }
+        
         .scan-text { text-align: center; color: #2563eb; font-size: 12px; font-weight: 700; letter-spacing: 1px; margin-bottom: 25px; }
 
         /* Details List */
@@ -109,8 +113,8 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode("GOKUxFAMAAP
 <div class="container">
     <div class="header">
         <div class="brand">
-            <div class="brand-logo">G</div>
-            <div class="brand-text">GOKUx<span>FAMAAP</span></div>
+            <!-- 🔥 Main Logo Image Added Here -->
+            <img src="https://files.catbox.moe/0o2kji.png" alt="GOKUxFAMAAP">
         </div>
         <div class="order-total-label">ORDER TOTAL</div>
         <div class="order-total-amount">₹<?= htmlspecialchars($amount) ?> <span>INR</span></div>
@@ -120,12 +124,9 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode("GOKUxFAMAAP
         <div class="qr-wrapper">
             <div class="qr-container">
                 <div id="qrcode"></div>
-                <!-- SVG UPI Logo overlaid in center -->
+                <!-- 🔥 Custom UPI Logo Added Here -->
                 <div class="upi-logo-overlay">
-                    <svg viewBox="0 0 100 30" width="50">
-                        <text x="0" y="22" font-family="Arial, sans-serif" font-size="22" font-weight="900" fill="#333" font-style="italic">UPI</text>
-                        <path d="M60 10 L70 10 L65 20 Z" fill="#ff8a00"/>
-                    </svg>
+                    <img src="https://files.catbox.moe/94g6by.png" alt="UPI">
                 </div>
             </div>
         </div>
