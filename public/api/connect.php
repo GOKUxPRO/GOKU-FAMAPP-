@@ -43,6 +43,7 @@ $settingsData = [
     'gmail'        => $gmail,
     'upi_id'       => $upi_id,
     'connected_at' => time(),
+    'status'       => 'active',   // 🎯 ADDED — worker requires this to process user
 ];
 
 // Encrypt only if user provided a new password
