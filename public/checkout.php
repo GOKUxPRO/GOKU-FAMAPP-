@@ -21,7 +21,7 @@ if (!$order) {
 $upi_id = $order['upi_id'] ?? '';
 $amount = $order['amount'] ?? '';
 
-// ★ Fallback: if order has no upi_id but has user_id, fetch from user
+// Fallback if upi_id missing
 if (empty($upi_id) && !empty($order['user_id'])) {
     $uUrl = rtrim(FIREBASE_DB_URL, '/') . '/users/' . urlencode($order['user_id']) . '.json';
     $ch   = curl_init($uUrl);
@@ -32,12 +32,7 @@ if (empty($upi_id) && !empty($order['user_id'])) {
     $upi_id = $userData['upi_id'] ?? ($userData['settings']['upi_id'] ?? '');
 }
 
-// ★ BUG #9 FIX: URL-encode all query params (handles @, spaces, etc.)
-$upiUri = "upi://pay"
-    . "?pa=" . urlencode($upi_id)
-    . "&pn=" . urlencode("FamGateway")
-    . "&am=" . urlencode((string)$amount)
-    . "&cu=INR";
+$upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode("FamGateway") . "&am=" . urlencode((string)$amount) . "&cu=INR";
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -57,7 +52,18 @@ $upiUri = "upi://pay"
         #qrcode img, #qrcode canvas { display: block; }
         .upi-box { background: #0f172a; padding: 12px; border-radius: 10px; font-family: monospace; font-size: 14px; border: 1px dashed #475569; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .copy-btn { background: #3b82f6; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: bold; }
-        .loading-text { color: #60a5fa; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        
+        /* 🔥 NEW UTR STYLES */
+        .utr-section { margin-top: 15px; border-top: 1px solid #334155; padding-top: 20px; text-align: left; }
+        .utr-section label { font-size: 13px; font-weight: 600; color: #cbd5e1; margin-bottom: 8px; display: block;}
+        .utr-input-group { display: flex; gap: 8px; }
+        .utr-input-group input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; outline: none; text-transform: uppercase; }
+        .utr-input-group input:focus { border-color: #3b82f6; }
+        .utr-input-group button { background: #10b981; color: white; border: none; padding: 0 18px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .utr-input-group button:hover { background: #059669; }
+        .utr-input-group button:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .loading-text { color: #60a5fa; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 20px;}
         .spinner { width: 16px; height: 16px; border: 2px solid #60a5fa; border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
@@ -79,14 +85,24 @@ $upiUri = "upi://pay"
             <button class="copy-btn" onclick="copyUpi('<?= htmlspecialchars($upi_id, ENT_QUOTES) ?>')">COPY</button>
         </div>
 
-        <div class="loading-text">
+        <!-- 🔥 NEW: UTR Submit Section -->
+        <div class="utr-section">
+            <label>Paid? Enter UTR / Transaction ID</label>
+            <div class="utr-input-group">
+                <input type="text" id="utrInput" placeholder="e.g. 123456789012" autocomplete="off">
+                <button id="verifyBtn" onclick="submitUTR()">Verify</button>
+            </div>
+        </div>
+
+        <div class="loading-text" id="pollingLoader">
             <div class="spinner"></div>
-            <span>Checking payment status...</span>
+            <span>Auto-checking status...</span>
         </div>
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
+        // 1. Generate QR
         var upiLink = <?= json_encode($upiUri) ?>;
         new QRCode(document.getElementById("qrcode"), {
             text: upiLink,
@@ -98,6 +114,8 @@ $upiUri = "upi://pay"
         });
 
         const orderId = <?= json_encode($orderId) ?>;
+
+        // 2. Auto-Polling (Background ma chalu raheshe)
         const checkStatus = setInterval(() => {
             fetch(`/api/check_status.php?order_id=${encodeURIComponent(orderId)}`)
                 .then(res => res.json())
@@ -108,13 +126,52 @@ $upiUri = "upi://pay"
                         document.getElementById('statusBadge').style.background = "#bbf7d0";
                         document.getElementById('statusBadge').style.color = "#166534";
                         window.location.href = `/success.php?order_id=${encodeURIComponent(orderId)}`;
-                    } else if (data.status === 'failed') {
-                        clearInterval(checkStatus);
-                        window.location.href = `/failed.php?order_id=${encodeURIComponent(orderId)}`;
                     }
                 })
                 .catch(err => console.log("Checking...", err));
         }, 3000);
+
+        // 3. 🔥 Manual UTR Verify Logic
+        async function submitUTR() {
+            const utr = document.getElementById('utrInput').value.trim().toUpperCase();
+            const btn = document.getElementById('verifyBtn');
+
+            if (utr.length < 8) {
+                alert("Please enter a valid UTR (min 8 digits)");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "Checking...";
+            document.getElementById('pollingLoader').innerHTML = '<span style="color:#3b82f6">Verifying UTR with Database...</span>';
+
+            try {
+                const res = await fetch('api.php?action=verify_order', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ order_id: orderId, utr: utr })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    // Success! Redirect
+                    document.getElementById('statusBadge').innerText = "PAYMENT VERIFIED";
+                    document.getElementById('statusBadge').style.background = "#bbf7d0";
+                    document.getElementById('statusBadge').style.color = "#166534";
+                    window.location.href = `/success.php?order_id=${encodeURIComponent(orderId)}`;
+                } else {
+                    // Error (e.g. UTR not found)
+                    alert("❌ " + (data.error || "Verification failed."));
+                    btn.disabled = false;
+                    btn.innerText = "Verify";
+                    document.getElementById('pollingLoader').innerHTML = '<div class="spinner"></div><span>Auto-checking status...</span>';
+                }
+            } catch(e) {
+                alert("Network error. Please try again.");
+                btn.disabled = false;
+                btn.innerText = "Verify";
+            }
+        }
 
         function copyUpi(upi) {
             navigator.clipboard.writeText(upi);
