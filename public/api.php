@@ -115,41 +115,44 @@ if ($action === 'create_order') {
 // 4. VERIFY ORDER
 if ($action === 'verify_order') {
     $orderId = $input['order_id'] ?? '';
-    $utr = trim($input['utr'] ?? '');
+    $utr     = trim($input['utr'] ?? '');
     if (!$orderId || !$utr) { echo json_encode(["error" => "Order ID and UTR required."]); exit; }
 
     $order = $database->getReference('orders/' . $orderId)->getValue();
     if (!$order) { echo json_encode(["error" => "Invalid Order ID."]); exit; }
-    if ($order['status'] === 'completed') { echo json_encode(["success" => true, "message" => "Payment already verified."]); exit; }
 
-    $userId = $order['user_id'];
+    // BUG #3 FIX: accept both old & new status
+    if (in_array($order['status'] ?? '', ['paid', 'completed'], true)) {
+        echo json_encode(["success" => true, "message" => "Payment already verified."]); exit;
+    }
+
+    // BUG #7 FIX: one UTR can complete only one order
+    $utrLockRef = 'utr_locks/' . md5($utr);
+    $existingLock = $database->getReference($utrLockRef)->getValue();
+    if ($existingLock && $existingLock !== $orderId) {
+        echo json_encode(["success" => false, "error" => "This UTR was already used for another order."]); exit;
+    }
+
+    $userId   = $order['user_id'] ?? '';
     $payments = $database->getReference('payments/' . $userId)->getValue() ?: [];
     $found = false; $matchedAmount = 0;
 
     foreach ($payments as $p) {
-        if (($p['utr'] ?? '') === $utr || ($p['transaction_id'] ?? '') === $utr) { $found = true; $matchedAmount = $p['amount']; break; }
+        if (($p['utr'] ?? '') === $utr || ($p['transaction_id'] ?? '') === $utr) {
+            $found = true; $matchedAmount = (float)$p['amount']; break;
+        }
     }
 
-    if (!$found) { echo json_encode(["success" => false, "error" => "UTR not found. Please wait 1-2 minutes and try again."]); exit; }
-    if (abs($matchedAmount - $order['amount']) > 0.1) { echo json_encode(["success" => false, "error" => "Amount mismatch."]); exit; }
+    if (!$found)  { echo json_encode(["success" => false, "error" => "UTR not found. Please wait 1-2 minutes and try again."]); exit; }
+    if (abs($matchedAmount - (float)$order['amount']) > 0.1) { echo json_encode(["success" => false, "error" => "Amount mismatch."]); exit; }
 
-    $database->getReference('orders/' . $orderId)->update(['status' => 'completed', 'utr' => $utr, 'completed_at' => time()]);
+    $database->getReference($utrLockRef)->set($orderId);
+    // BUG #3 FIX: 'paid' (UI contract), keep 'completed' flag for backward compat
+    $database->getReference('orders/' . $orderId)->update([
+        'status'       => 'paid',
+        'is_completed' => true,
+        'utr'          => $utr,
+        'completed_at' => time(),
+    ]);
     echo json_encode(["success" => true, "message" => "Payment verified successfully!"]); exit;
 }
-
-// 5. DELETE ACCOUNT
-if ($action === 'delete_account') {
-    $headers = array_change_key_case(getallheaders(), CASE_LOWER);
-    $apiKey = $headers['x-api-key'] ?? $_GET['api_key'] ?? ''; 
-    if (!$apiKey) { echo json_encode(["error" => "API Key missing."]); exit; }
-
-    $hashedApiKey = hash('sha256', $apiKey);
-    $userId = $database->getReference('api_keys/' . $hashedApiKey)->getValue();
-    if (!$userId) { echo json_encode(["error" => "Invalid API Key."]); exit; }
-
-    $database->getReference('api_keys/' . $hashedApiKey)->remove();
-    $database->getReference('users/' . $userId)->remove();
-    $database->getReference('payments/' . $userId)->remove();
-    echo json_encode(["success" => true, "message" => "Account deleted successfully."]); exit;
-}
-echo json_encode(["error" => "Unknown action."]);
