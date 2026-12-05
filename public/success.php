@@ -3,11 +3,15 @@ require_once __DIR__ . '/../config.php';
 $orderId = $_GET['order_id'] ?? '';
 
 $url = rtrim(FIREBASE_DB_URL, '/') . '/orders/' . urlencode($orderId) . '.json';
-$ch = curl_init($url);
+$ch  = curl_init($url);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_TIMEOUT, 10);
 $order = json_decode(curl_exec($ch), true);
+curl_close($ch);
 
-if (!$order || ($order['status'] ?? '') !== 'paid') {
+// ★ Accept legacy 'completed' too
+$status = $order['status'] ?? '';
+if (!$order || !in_array($status, ['paid', 'completed'], true)) {
     header("Location: /failed.php?order_id=" . urlencode($orderId));
     exit;
 }
@@ -41,10 +45,10 @@ if (!$order || ($order['status'] ?? '') !== 'paid') {
             <svg fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
         </div>
         <h1>Payment Successful!</h1>
-        <p>તમારું પેમેન્ટ સફળતાપૂર્વક પૂર્ણ થઈ ગયું છે.</p>
-        
+        <p>Tamaru payment safaltapoorvak poorn thai gayu che.</p>
+
         <div class="details">
-            <div class="row"><span>Amount Paid</span><span>₹<?= htmlspecialchars($order['amount']) ?></span></div>
+            <div class="row"><span>Amount Paid</span><span>₹<?= htmlspecialchars($order['amount'] ?? '-') ?></span></div>
             <div class="row"><span>Order ID</span><span><?= htmlspecialchars($orderId) ?></span></div>
             <div class="row"><span>UTR Number</span><span><?= htmlspecialchars($order['utr'] ?? 'Processing...') ?></span></div>
         </div>
