@@ -112,7 +112,7 @@ if ($action === 'get_payments') {
 }
 
 // ─────────────────────────────────────────────────────────
-// 3. CREATE ORDER
+// 3. CREATE ORDER  ★★★ upi_id fallback FIXED HERE ★★★
 // ─────────────────────────────────────────────────────────
 if ($action === 'create_order') {
     $amount = floatval($input['amount'] ?? 0);
@@ -126,8 +126,11 @@ if ($action === 'create_order') {
     $userId = $database->getReference('api_keys/' . hash('sha256', $apiKey))->getValue();
     if (!$userId) { echo json_encode(["error" => "Invalid API Key."]); exit; }
 
-    $userData  = $database->getReference('users/' . $userId)->getValue();
-    $userUpiId = $userData['upi_id'] ?? '';
+    $userData = $database->getReference('users/' . $userId)->getValue();
+
+    // 🎯 FIX: Check BOTH flat upi_id AND settings/upi_id (Google-auth + settings.php users)
+    $userUpiId = $userData['upi_id']
+              ?? ($userData['settings']['upi_id'] ?? '');
 
     if (empty($userUpiId)) {
         echo json_encode(["error" => "User UPI ID not found. Please update in dashboard."]);
@@ -138,7 +141,7 @@ if ($action === 'create_order') {
 
     $database->getReference('orders/' . $orderId)->set([
         'user_id'    => $userId,
-        'upi_id'     => $userUpiId,   // save for checkout.php / success.php
+        'upi_id'     => $userUpiId,   // ✅ save so checkout.php + success.php can read it
         'amount'     => $amount,
         'status'     => 'pending',
         'created_at' => time(),
