@@ -75,8 +75,9 @@ while (true) {
                 }
                 if ($amount <= 0) continue;
 
+                // 🎯 BUG 1 FIX: Email ma "Transaction ID : FMPIB..." hoy che, "UTR" nahi.
                 $utr = '';
-                if (preg_match('/UTR\s*[:\-]?\s*(\d{10,15})/i', $cleanBody, $um)) {
+                if (preg_match('/(?:UTR|Transaction ID|Txn ID)\s*[:\-]?\s*([A-Za-z0-9]{8,25})/i', $cleanBody, $um)) {
                     $utr = trim($um[1]);
                 }
 
@@ -87,7 +88,7 @@ while (true) {
 
                 $txnId = $utr !== '' ? $utr : ('MSG_' . substr($message_id, 0, 12));
 
-                // ── 1. Save Payment ───────────────────────
+                // Save Payment
                 $database->getReference('payments/' . $userId)->push([
                     'amount'         => $amount,
                     'sender_name'    => $sender,
@@ -99,15 +100,17 @@ while (true) {
 
                 echo "   ✅ Saved Payment: ₹{$amount} | UTR: {$utr}\n";
 
-                // ── 2. 🔥 AUTO-MATCH PENDING ORDERS ──────
-                // Je user na pending orders che, temathi amount match kare, ane status paid kari de
+                // Auto-Match Pending Orders
                 $orders = $database->getReference('orders')->getValue() ?: [];
                 $matchedOrders = 0;
 
                 foreach ($orders as $oid => $o) {
+                    // 🎯 BUG 3 FIX: check both user_id and user_uid
+                    $orderUserId = $o['user_id'] ?? $o['user_uid'] ?? '';
+                    
                     if (
-                        ($o['user_id'] ?? '')  === $userId &&
-                        ($o['status'] ?? '')   === 'pending' &&
+                        $orderUserId === $userId &&
+                        ($o['status'] ?? '') === 'pending' &&
                         abs((float)($o['amount'] ?? 0) - $amount) < 0.01
                     ) {
                         $database->getReference('orders/' . $oid)->update([
@@ -118,8 +121,6 @@ while (true) {
                         ]);
                         echo "   🎯 Auto-matched Order: {$oid} → PAID\n";
                         $matchedOrders++;
-
-                        // Ek payment = ek order. Break after first match.
                         break;
                     }
                 }
@@ -128,7 +129,6 @@ while (true) {
                     echo "   ⚠️  No matching pending order found for ₹{$amount}\n";
                 }
 
-                // Mark processed only after everything
                 $database->getReference('processed_emails/' . $message_id)->set(time());
                 $processedCount++;
             }
