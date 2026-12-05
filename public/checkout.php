@@ -6,10 +6,11 @@ if (empty($orderId)) {
     die("Order ID is missing!");
 }
 
-// ડેટાબેઝમાંથી ઓર્ડરની ડિટેલ્સ લાવો
+// Load order
 $url = rtrim(FIREBASE_DB_URL, '/') . '/orders/' . urlencode($orderId) . '.json';
-$ch = curl_init($url);
+$ch  = curl_init($url);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_TIMEOUT, 10);
 $order = json_decode(curl_exec($ch), true);
 curl_close($ch);
 
@@ -17,11 +18,26 @@ if (!$order) {
     die("Order not found!");
 }
 
-// 🔥 FIX: UPI ID અને Amount ને એન્કોડ કર્યા વગર સીધી લિંક બનાવો
 $upi_id = $order['upi_id'] ?? '';
 $amount = $order['amount'] ?? '';
-// અહીં કોઈપણ પ્રકારનું urlencode નથી, જેથી @ સચવાય
-$upiUri = "upi://pay?pa=" . $upi_id . "&pn=FamGateway&am=" . $amount . "&cu=INR";
+
+// ★ Fallback: if order has no upi_id but has user_id, fetch from user
+if (empty($upi_id) && !empty($order['user_id'])) {
+    $uUrl = rtrim(FIREBASE_DB_URL, '/') . '/users/' . urlencode($order['user_id']) . '.json';
+    $ch   = curl_init($uUrl);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+    $userData = json_decode(curl_exec($ch), true);
+    curl_close($ch);
+    $upi_id = $userData['upi_id'] ?? ($userData['settings']['upi_id'] ?? '');
+}
+
+// ★ BUG #9 FIX: URL-encode all query params (handles @, spaces, etc.)
+$upiUri = "upi://pay"
+    . "?pa=" . urlencode($upi_id)
+    . "&pn=" . urlencode("FamGateway")
+    . "&am=" . urlencode((string)$amount)
+    . "&cu=INR";
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -37,11 +53,8 @@ $upiUri = "upi://pay?pa=" . $upi_id . "&pn=FamGateway&am=" . $amount . "&cu=INR"
         .status-badge { display: inline-block; background: #fef08a; color: #854d0e; padding: 6px 16px; border-radius: 99px; font-weight: 700; font-size: 12px; letter-spacing: 0.5px; animation: pulse 2s infinite; }
         .amount-label { font-size: 14px; color: #94a3b8; margin-top: 20px; }
         .amount { font-size: 40px; font-weight: 800; color: #fff; margin: 5px 0 20px; }
-        
-        /* QR કોડ માટેનું કન્ટેનર */
         #qrcode { background: #fff; padding: 15px; border-radius: 16px; display: inline-block; margin-bottom: 20px; }
         #qrcode img, #qrcode canvas { display: block; }
-        
         .upi-box { background: #0f172a; padding: 12px; border-radius: 10px; font-family: monospace; font-size: 14px; border: 1px dashed #475569; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .copy-btn { background: #3b82f6; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: bold; }
         .loading-text { color: #60a5fa; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -55,16 +68,15 @@ $upiUri = "upi://pay?pa=" . $upi_id . "&pn=FamGateway&am=" . $amount . "&cu=INR"
         <div class="header">
             <div class="status-badge" id="statusBadge">WAITING FOR PAYMENT</div>
         </div>
-        
+
         <div class="amount-label">Amount to pay</div>
         <div class="amount">₹<?= htmlspecialchars($amount) ?></div>
-        
-        <!-- QR કોડ અહીં જનરેટ થશે -->
+
         <div id="qrcode"></div>
 
         <div class="upi-box">
             <span><?= htmlspecialchars($upi_id) ?></span>
-            <button class="copy-btn" onclick="copyUpi('<?= htmlspecialchars($upi_id) ?>')">COPY</button>
+            <button class="copy-btn" onclick="copyUpi('<?= htmlspecialchars($upi_id, ENT_QUOTES) ?>')">COPY</button>
         </div>
 
         <div class="loading-text">
@@ -73,24 +85,21 @@ $upiUri = "upi://pay?pa=" . $upi_id . "&pn=FamGateway&am=" . $amount . "&cu=INR"
         </div>
     </div>
 
-    <!-- QR જનરેટ કરવા માટેની JavaScript લાઇબ્રેરી -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
-        // 1. બ્રાઉઝરમાં QR કોડ બનાવો
-        var upiLink = "<?= $upiUri ?>";
+        var upiLink = <?= json_encode($upiUri) ?>;
         new QRCode(document.getElementById("qrcode"), {
             text: upiLink,
             width: 220,
             height: 220,
             colorDark : "#000000",
             colorLight : "#ffffff",
-            correctLevel : QRCode.CorrectLevel.M // સ્કેનિંગ માટે ઓપ્ટિમાઇઝ કરેલું લેવલ
+            correctLevel : QRCode.CorrectLevel.M
         });
 
-        // 2. દર 3 સેકન્ડે પેમેન્ટ ચેક કરો
-        const orderId = "<?= $orderId ?>";
+        const orderId = <?= json_encode($orderId) ?>;
         const checkStatus = setInterval(() => {
-            fetch(`/api/check_status.php?order_id=${orderId}`)
+            fetch(`/api/check_status.php?order_id=${encodeURIComponent(orderId)}`)
                 .then(res => res.json())
                 .then(data => {
                     if (data.status === 'paid') {
@@ -98,16 +107,15 @@ $upiUri = "upi://pay?pa=" . $upi_id . "&pn=FamGateway&am=" . $amount . "&cu=INR"
                         document.getElementById('statusBadge').innerText = "PAYMENT RECEIVED";
                         document.getElementById('statusBadge').style.background = "#bbf7d0";
                         document.getElementById('statusBadge').style.color = "#166534";
-                        window.location.href = `/success.php?order_id=${orderId}`;
+                        window.location.href = `/success.php?order_id=${encodeURIComponent(orderId)}`;
                     } else if (data.status === 'failed') {
                         clearInterval(checkStatus);
-                        window.location.href = `/failed.php?order_id=${orderId}`;
+                        window.location.href = `/failed.php?order_id=${encodeURIComponent(orderId)}`;
                     }
                 })
                 .catch(err => console.log("Checking...", err));
         }, 3000);
 
-        // 3. UPI ID કોપી કરવાનું ફંક્શન
         function copyUpi(upi) {
             navigator.clipboard.writeText(upi);
             alert("UPI ID Copied!");
