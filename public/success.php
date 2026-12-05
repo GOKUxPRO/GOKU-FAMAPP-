@@ -19,7 +19,6 @@ if (!$order || !in_array($status, ['paid', 'completed'], true)) {
     exit;
 }
 
-// If UTR is empty, try to get from tx lock or somewhere else
 $utr = $order['utr'] ?? 'N/A';
 ?>
 <!DOCTYPE html>
@@ -37,9 +36,10 @@ $utr = $order['utr'] ?? 'N/A';
         
         /* Top Header */
         .header { padding: 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
-        .brand { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 15px; }
-        .brand-logo { width: 28px; height: 28px; background: #2563eb; border-radius: 8px; display: flex; justify-content: center; align-items: center; color: white; font-weight: 900; font-size: 18px; }
-        .brand-text span { color: #2563eb; }
+        .brand { display: flex; align-items: center; margin-bottom: 15px; }
+        /* 🔥 Main Logo size adjust kari che */
+        .brand img { height: 35px; object-fit: contain; }
+        
         .order-total-label { font-size: 12px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; }
         .order-total-amount { font-size: 36px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 5px; }
         .order-total-amount span { font-size: 16px; color: #64748b; font-weight: 600; }
@@ -67,7 +67,7 @@ $utr = $order['utr'] ?? 'N/A';
         .verified-badge { background: #dcfce7; color: #16a34a; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
         
         /* Button */
-        .home-btn { width: 100%; padding: 16px; background: #e0f2fe; color: #2563eb; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; transition: 0.2s; }
+        .home-btn { width: 100%; padding: 16px; background: #e0f2fe; color: #2563eb; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; transition: 0.2s; text-decoration: none;}
         .home-btn:hover { background: #bae6fd; }
         .home-btn svg { fill: currentColor; }
     </style>
@@ -77,8 +77,8 @@ $utr = $order['utr'] ?? 'N/A';
 <div class="container">
     <div class="header">
         <div class="brand">
-            <div class="brand-logo">G</div>
-            <div class="brand-text">GOKUx<span>FAMAAP</span></div>
+            <!-- 🔥 Main Logo Image Added Here -->
+            <img src="https://files.catbox.moe/0o2kji.png" alt="GOKUxFAMAAP">
         </div>
         <div class="order-total-label">ORDER TOTAL</div>
         <div class="order-total-amount">₹<?= htmlspecialchars($order['amount'] ?? '0') ?> <span>INR</span></div>
