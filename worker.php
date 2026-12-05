@@ -6,134 +6,155 @@ echo "🚀 Worker Started...\n";
 
 /**
  * Read credentials from EITHER location:
- *   - Register flow (api.php):  users/{uid}/email        + users/{uid}/app_password
+ *   - Register flow (api.php):  users/{uid}/email + users/{uid}/app_password
  *   - Settings flow (connect):  users/{uid}/settings/gmail + users/{uid}/settings/app_password
  */
 function _get_creds(array $u): array {
-    $email = $u['email']              ?? ($u['settings']['gmail']        ?? '');
-    $enc   = $u['app_password']       ?? ($u['settings']['app_password'] ?? '');
+    $email = $u['email']        ?? ($u['settings']['gmail']        ?? '');
+    $enc   = $u['app_password'] ?? ($u['settings']['app_password'] ?? '');
     return [trim((string)$email), $enc];
 }
 
 while (true) {
     $processedCount = 0;
+    $userCount      = 0;
 
     try {
         $allUsers = $database->getReference('users')->getValue() ?: [];
+        $userCount = count($allUsers);
+        echo "👥 Users in Firebase: {$userCount}\n";
 
         foreach ($allUsers as $userId => $user) {
             if (!is_array($user)) continue;
-            if (strtolower(trim($user['status'] ?? '')) !== 'active') continue;
+
+            // 🎯 BUG #1 FIX: missing status = treat as active (was: skip if not 'active')
+            $status = strtolower(trim($user['status'] ?? 'active'));
+            if ($status !== 'active') {
+                echo "⏭️  Skipping {$userId} (status={$status})\n";
+                continue;
+            }
 
             list($email, $encPass) = _get_creds($user);
-            if (!$email || !$encPass) continue;
+            if (!$email) {
+                echo "⚠️  {$userId}: no email found\n";
+                continue;
+            }
+            if (!$encPass) {
+                echo "⚠️  {$userId} ({$email}): no app_password found\n";
+                continue;
+            }
+
+            echo "🔐 Processing: {$email}\n";
 
             $pass = decrypt_pass($encPass);
             if (!$pass) {
-                echo "❌ Cannot decrypt password for {$email}\n";
+                echo "❌ DECRYPT FAILED for {$email} — ENCRYPTION_KEY mismatch or corrupted\n";
                 continue;
             }
+            echo "✅ Decrypt OK (" . strlen($pass) . " chars)\n";
 
-            // ── Gmail IMAP login ─────────────────────────────
+            // 🎯 BUG #2 FIX: remove DISABLE_AUTHENTICATOR — match working worker
             $inbox = @imap_open(
                 "{imap.gmail.com:993/imap/ssl}INBOX",
                 $email,
-                $pass,
-                0, 1,
-                ['DISABLE_AUTHENTICATOR' => 'GSSAPI']
+                $pass
             );
 
             if (!$inbox) {
-                echo "❌ IMAP Login Failed for {$email}: " . imap_last_error() . "\n";
+                echo "❌ IMAP login failed for {$email}: " . imap_last_error() . "\n";
+                continue;
+            }
+            echo "✅ IMAP connected: {$email}\n";
+
+            // 🎯 Same filter as working worker — proven to work
+            $emails = @imap_search($inbox, 'FROM "famapp"');
+
+            if ($emails === false) {
+                echo "🔍 imap_search returned FALSE (no emails or search error)\n";
+                imap_close($inbox);
+                continue;
+            }
+            if (empty($emails)) {
+                echo "🔍 0 emails matched 'FROM famapp' filter\n";
+                imap_close($inbox);
                 continue;
             }
 
-            $emails = @imap_search($inbox, 'FROM "famapp"');
+            echo "📬 " . count($emails) . " FamApp email(s) found\n";
 
-            if ($emails) {
-                rsort($emails);
-                $recentEmails = array_slice($emails, 0, 15);
+            rsort($emails);
+            $recentEmails = array_slice($emails, 0, 15);
 
-                foreach ($recentEmails as $email_number) {
-                    $header = @imap_headerinfo($inbox, $email_number);
-                    if (!$header) continue;
+            foreach ($recentEmails as $email_number) {
+                $header = @imap_headerinfo($inbox, $email_number);
+                if (!$header) continue;
 
-                    // ── BUG #4 FIX: stable, deterministic message_id ──
-                    $rawMsgId = $header->message_id ?? '';
-                    if (empty($rawMsgId)) {
-                        // Fallback: hash of stable headers — NEVER time()
-                        $rawMsgId = ($header->subject     ?? '')
-                                  . '|' . ($header->date  ?? '')
-                                  . '|' . ($header->fromaddress ?? '');
-                    }
-                    if (empty($rawMsgId)) {
-                        continue; // can't dedupe safely → skip
-                    }
-
-                    $message_id = md5($userId . '|' . $rawMsgId);
-
-                    // Duplicate check
-                    if ($database->getReference('processed_emails/' . $message_id)->getValue()) {
-                        continue;
-                    }
-
-                    // ── Body fetch (multi-part safe) ──────────
-                    $body = @imap_fetchbody($inbox, $email_number, 1.2);
-                    if (!$body) {
-                        $body = @imap_fetchbody($inbox, $email_number, 1);
-                    }
-                    $cleanBody = strip_tags(quoted_printable_decode((string)$body));
-                    $cleanBody = html_entity_decode($cleanBody, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                    $cleanBody = preg_replace('/\s+/', ' ', trim($cleanBody));
-
-                    // ── Amount extract ────────────────────────
-                    $amount = 0;
-                    if (preg_match('/₹\s*([\d,]+(?:\.\d{1,2})?)/', $cleanBody, $matches)) {
-                        $amount = (float)str_replace(',', '', $matches[1]);
-                    }
-
-                    // ── BUG #5 FIX: DO NOT mark processed if parse failed ──
-                    if ($amount <= 0) {
-                        continue;   // retry next cycle
-                    }
-
-                    // ── UTR extract ───────────────────────────
-                    $utr = '';
-                    if (preg_match('/UTR\s*[:\-]?\s*(\d{10,15})/i', $cleanBody, $utrMatch)) {
-                        $utr = trim($utrMatch[1]);
-                    }
-
-                    // ── Sender name extract ───────────────────
-                    $sender = "Unknown";
-                    if (preg_match(
-                        '/from\s+([A-Za-z][A-Za-z0-9\s\.\-]{1,45}?)(?=\s*(?:Transaction|Txn|Date|Updated|Balance|If|on\s|$))/iu',
-                        $cleanBody,
-                        $m
-                    )) {
-                        $sender = trim($m[1]);
-                    }
-
-                    // ── BUG #6 FIX: no fake AUTO_* — use real UTR ──
-                    $txnId = $utr !== ''
-                        ? $utr
-                        : ('MSG_' . substr($message_id, 0, 12));
-
-                    // ── Save payment ──────────────────────────
-                    $database->getReference('payments/' . $userId)->push([
-                        'amount'         => $amount,
-                        'sender_name'    => $sender,
-                        'transaction_id' => $txnId,
-                        'utr'            => $utr,
-                        'created_at'     => time(),
-                        'source_msg_id'  => $message_id,
-                    ]);
-
-                    // ── BUG #5 FIX: mark processed ONLY after successful save ──
-                    $database->getReference('processed_emails/' . $message_id)->set(time());
-
-                    echo "✅ Saved for {$email}: ₹{$amount} | UTR: {$utr}\n";
-                    $processedCount++;
+                // 🎯 BUG #4 FIX (still in place): stable message_id, no time() fallback
+                $rawMsgId = $header->message_id ?? '';
+                if (empty($rawMsgId)) {
+                    $rawMsgId = ($header->subject     ?? '')
+                              . '|' . ($header->date  ?? '')
+                              . '|' . ($header->fromaddress ?? '');
                 }
+                if (empty($rawMsgId)) continue;
+
+                $message_id = md5($userId . '|' . $rawMsgId);
+
+                if ($database->getReference('processed_emails/' . $message_id)->getValue()) {
+                    continue;   // already processed
+                }
+
+                // Body fetch (multi-part safe) — same as working worker
+                $body = @imap_fetchbody($inbox, $email_number, 1.2);
+                if (!$body) {
+                    $body = @imap_fetchbody($inbox, $email_number, 1);
+                }
+                $cleanBody = strip_tags(quoted_printable_decode((string)$body));
+                $cleanBody = html_entity_decode($cleanBody, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $cleanBody = preg_replace('/\s+/', ' ', trim($cleanBody));
+
+                // Amount parse — same regex as working worker
+                $amount = 0;
+                if (preg_match('/₹\s*([\d,]+(?:\.\d{1,2})?)/', $cleanBody, $m)) {
+                    $amount = (float)str_replace(',', '', $m[1]);
+                }
+
+                if ($amount <= 0) {
+                    echo "   ⏭️  Email #{$email_number}: no amount found, skipping (will retry)\n";
+                    continue;   // BUG #5 FIX: don't mark processed
+                }
+
+                // UTR parse
+                $utr = '';
+                if (preg_match('/UTR\s*[:\-]?\s*(\d{10,15})/i', $cleanBody, $um)) {
+                    $utr = trim($um[1]);
+                }
+
+                // Sender name
+                $sender = "Unknown";
+                if (preg_match(
+                    '/from\s+([A-Za-z][A-Za-z0-9\s\.\-]{1,45}?)(?=\s*(?:Transaction|Txn|Date|Updated|Balance|If|on\s|$))/iu',
+                    $cleanBody,
+                    $sm
+                )) {
+                    $sender = trim($sm[1]);
+                }
+
+                $txnId = $utr !== '' ? $utr : ('MSG_' . substr($message_id, 0, 12));
+
+                $database->getReference('payments/' . $userId)->push([
+                    'amount'         => $amount,
+                    'sender_name'    => $sender,
+                    'transaction_id' => $txnId,
+                    'utr'            => $utr,
+                    'created_at'     => time(),
+                    'source_msg_id'  => $message_id,
+                ]);
+
+                $database->getReference('processed_emails/' . $message_id)->set(time());
+
+                echo "   ✅ Saved for {$email}: ₹{$amount} | UTR: {$utr}\n";
+                $processedCount++;
             }
 
             imap_close($inbox);
@@ -142,6 +163,6 @@ while (true) {
         echo "💥 Error: " . $e->getMessage() . "\n";
     }
 
-    echo "Cycle complete. Processed: {$processedCount}. Sleeping 25s...\n";
+    echo "Cycle complete. Users: {$userCount} | Processed: {$processedCount}. Sleeping 25s...\n\n";
     sleep(25);
 }
