@@ -16,6 +16,9 @@ $gmail        = trim($data['gmail']        ?? '');
 $app_password = trim($data['app_password'] ?? '');
 $upi_id       = trim($data['upi_id']       ?? '');
 
+// 🔥 FIX: Gmail App Password ma space hoy che (e.g. "abcd efgh ijkl mnop"), tene remove karo
+$app_password = str_replace(' ', '', $app_password);
+
 if (empty($gmail) || empty($upi_id)) {
     http_response_code(400);
     echo json_encode(['error' => 'Gmail ane UPI ID banne bharva jaruri che.']);
@@ -43,7 +46,7 @@ $settingsData = [
     'gmail'        => $gmail,
     'upi_id'       => $upi_id,
     'connected_at' => time(),
-    'status'       => 'active',   // 🎯 ADDED — worker requires this to process user
+    'status'       => 'active',   // 🎯 Worker requires this
 ];
 
 // Encrypt only if user provided a new password
@@ -51,6 +54,7 @@ if (!empty($app_password)) {
     $settingsData['app_password'] = _encrypt_pass($app_password);
 }
 
+// 1. Save settings under /settings/
 $ch = curl_init($url);
 curl_setopt_array($ch, [
     CURLOPT_CUSTOMREQUEST  => 'PATCH',
@@ -64,6 +68,18 @@ $response   = curl_exec($ch);
 $http_code  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 $curl_error = curl_error($ch);
 curl_close($ch);
+
+// 2. Also set top-level status (Worker checks users/{uid}/status)
+$statusCh = curl_init(rtrim(FIREBASE_DB_URL, '/') . '/users/' . rawurlencode($uid) . '.json');
+curl_setopt_array($statusCh, [
+    CURLOPT_CUSTOMREQUEST  => 'PATCH',
+    CURLOPT_POSTFIELDS     => json_encode(['status' => 'active']),
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+    CURLOPT_TIMEOUT        => 10,
+]);
+curl_exec($statusCh);
+curl_close($statusCh);
 
 if ($http_code >= 200 && $http_code < 300) {
     echo json_encode(['ok' => true, 'message' => 'Account connected successfully!']);
