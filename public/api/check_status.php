@@ -10,8 +10,9 @@ if (empty($orderId)) {
 }
 
 $url = rtrim(FIREBASE_DB_URL, '/') . '/orders/' . urlencode($orderId) . '.json';
-$ch = curl_init($url);
+$ch  = curl_init($url);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_TIMEOUT, 10);
 $response = curl_exec($ch);
 curl_close($ch);
 
@@ -22,7 +23,12 @@ if (!$order) {
     exit;
 }
 
+$rawStatus = $order['status'] ?? 'pending';
+
+// ★ Normalize: legacy 'completed' → 'paid' (UI expects 'paid')
+$status = in_array($rawStatus, ['paid', 'completed'], true) ? 'paid' : $rawStatus;
+
 echo json_encode([
-    'status' => $order['status'] ?? 'pending',
-    'utr'    => $order['utr'] ?? null
+    'status' => $status,
+    'utr'    => $order['utr'] ?? null,
 ]);
