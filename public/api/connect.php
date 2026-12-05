@@ -1,7 +1,11 @@
 <?php
+// 🔥 PHP warnings/notices ne JSON ma interfere na karvva mate error display off karo
+ini_set('display_errors', 0);
+error_reporting(0);
+
 require_once __DIR__ . '/../../src/auth.php';
 require_once __DIR__ . '/../../config.php';
-require_once __DIR__ . '/../../db.php'; // 🔥 Admin SDK load karyo
+require_once __DIR__ . '/../../db.php'; 
 
 header('Content-Type: application/json');
 
@@ -50,16 +54,15 @@ try {
         $settingsData['app_password'] = _encrypt_pass($app_password);
     }
 
-    // 🔥 Admin SDK thi data save karo (Rules bypass thashe)
+    // 🔥 Admin SDK thi data save karo
     $database->getReference('users/' . $uid . '/settings')->update($settingsData);
-    
-    // Top-level status pan update karo
     $database->getReference('users/' . $uid . '/status')->set('active');
 
     echo json_encode(['ok' => true, 'message' => 'Account connected successfully!']);
 
 } catch (\Throwable $e) {
     http_response_code(500);
+    // Asli error ne JSON ma return karo
     echo json_encode([
         'error'   => 'Database save failed',
         'details' => $e->getMessage(),
