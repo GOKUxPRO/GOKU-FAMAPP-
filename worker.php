@@ -163,6 +163,6 @@ while (true) {
         echo "💥 Error: " . $e->getMessage() . "\n";
     }
 
-    echo "Cycle complete. Users: {$userCount} | Processed: {$processedCount}. Sleeping 25s...\n\n";
-    sleep(25);
+    echo "Cycle complete. Users: {$userCount} | Processed: {$processedCount}. Sleeping 10s...\n\n";
+    sleep(10);
 }
