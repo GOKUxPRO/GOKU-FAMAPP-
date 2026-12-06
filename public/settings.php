@@ -10,11 +10,10 @@ curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 $userData = json_decode(curl_exec($ch), true);
 curl_close($ch);
 
-// સેફ્ટી ચેક
+// સેફ્ટી ચેક (જેથી પેજ ક્રેશ ના થાય)
 $settings = $userData['settings'] ?? [];
 $existingGmail = $settings['gmail'] ?? '';
 $existingUpi = $settings['upi_id'] ?? '';
-$existingMerchant = $settings['merchant_name'] ?? 'GOKUxFAMAAP'; // 🔥 Navu field
 $hasPassword = !empty($settings['app_password']);
 $existingApiKey = $userData['api_key'] ?? '';
 ?>
@@ -60,15 +59,11 @@ $existingApiKey = $userData['api_key'] ?? '';
             <label>FamPay UPI ID</label>
             <input type="text" id="upi_id" placeholder="username@fam" value="<?= htmlspecialchars($existingUpi) ?>" required>
 
-            <!-- 🔥 NEW: Merchant Name Input -->
-            <label>Merchant Name (Payment Page par dekhashe)</label>
-            <input type="text" id="merchant_name" placeholder="e.g. GOKUxFAMAAP" value="<?= htmlspecialchars($existingMerchant) ?>" required>
-
             <button type="submit" id="saveBtn">Save & Connect</button>
         </form>
         <div id="status" class="status"></div>
 
-        <!-- API Key વાળું સેક્શન -->
+        <!-- 🔥 API Key વાળું સેક્શન (જો પાસવર્ડ સેવ હોય તો જ દેખાશે) -->
         <div id="apiKeySection" style="display: <?= ($existingGmail && $hasPassword) ? 'block' : 'none'; ?>;">
             <hr style="border-color: #334155; margin: 25px 0;">
             <h3>Your API Key</h3>
@@ -99,8 +94,7 @@ $existingApiKey = $userData['api_key'] ?? '';
             const data = {
                 gmail: document.getElementById('gmail').value,
                 app_password: document.getElementById('app_password').value,
-                upi_id: document.getElementById('upi_id').value,
-                merchant_name: document.getElementById('merchant_name').value // 🔥 Navu field
+                upi_id: document.getElementById('upi_id').value
             };
 
             try {
@@ -116,6 +110,7 @@ $existingApiKey = $userData['api_key'] ?? '';
                     status.textContent = 'Account connected successfully!';
                     document.getElementById('app_password').value = ''; 
                     
+                    // 🔥 પેજ રિફ્રેશ કરવાને બદલે, અહીં જ API વાળું બોક્સ ખોલી દો
                     document.getElementById('apiKeySection').style.display = 'block';
                     
                 } else {

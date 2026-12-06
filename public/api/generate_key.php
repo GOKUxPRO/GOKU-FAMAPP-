@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../src/auth.php';
 header('Content-Type: application/json');
 
 $user = require_auth();
-$uid  = $user['uid'];
+$uid = $user['uid'];
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -11,39 +11,26 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
+// 1. રેન્ડમ API Key બનાવો (દા.ત. gk_a1b2c3d4e5f6...)
 $apiKey = 'gk_' . bin2hex(random_bytes(16));
-$base   = rtrim(FIREBASE_DB_URL, '/');
-$hash   = hash('sha256', $apiKey);
 
-// ─── 1) Write plaintext key to users/{uid}/api_key ─────────
-$ch = curl_init($base . '/users/' . rawurlencode($uid) . '/api_key.json');
+// 2. Firebase માં યુઝરના ડેટામાં સેવ કરો
+$url = rtrim(FIREBASE_DB_URL, '/') . '/users/' . rawurlencode($uid) . '/api_key.json';
+
+$ch = curl_init($url);
 curl_setopt_array($ch, [
     CURLOPT_CUSTOMREQUEST  => 'PUT',
     CURLOPT_POSTFIELDS     => json_encode($apiKey),
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-    CURLOPT_TIMEOUT        => 10,
 ]);
-curl_exec($ch);
-$ok1 = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$response = curl_exec($ch);
+$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 curl_close($ch);
 
-// ─── 2) BUG #8 FIX: write hash→uid index used by create_order ─
-$ch = curl_init($base . '/api_keys/' . $hash . '.json');
-curl_setopt_array($ch, [
-    CURLOPT_CUSTOMREQUEST  => 'PUT',
-    CURLOPT_POSTFIELDS     => json_encode($uid),
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-    CURLOPT_TIMEOUT        => 10,
-]);
-curl_exec($ch);
-$ok2 = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-curl_close($ch);
-
-if ($ok1 >= 200 && $ok1 < 300 && $ok2 >= 200 && $ok2 < 300) {
+if ($http_code >= 200 && $http_code < 300) {
     echo json_encode(['ok' => true, 'api_key' => $apiKey]);
 } else {
     http_response_code(500);
-    echo json_encode(['error' => 'API Key generate failed', 'http' => [$ok1, $ok2]]);
+    echo json_encode(['error' => 'API Key generate failed']);
 }
