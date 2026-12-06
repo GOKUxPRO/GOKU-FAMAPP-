@@ -50,8 +50,10 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
         .container { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; border: 1px solid #e2e8f0; }
         .header { padding: 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
         .brand { display: flex; align-items: center; margin-bottom: 15px; }
-        /* 🔥 LOCAL PATH FOR LOGO */
-        .brand img { height: 35px; object-fit: contain; }
+        
+        /* 🔥 LOGO SIZE MOTU KARYU (60px) */
+        .brand img { height: 60px; width: auto; max-width: 100%; object-fit: contain; }
+        
         .order-total-label { font-size: 12px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; }
         .order-total-amount { font-size: 36px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 5px; }
         .order-total-amount span { font-size: 16px; color: #64748b; font-weight: 600; }
@@ -60,7 +62,6 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
         .qr-container { padding: 15px; border: 2px dashed #cbd5e1; border-radius: 16px; position: relative; background: #fff; }
         #qrcode img { margin: 0 auto; }
         .upi-logo-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 5px; border-radius: 8px; width: 65px; display: flex; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        /* 🔥 LOCAL PATH FOR UPI LOGO */
         .upi-logo-overlay img { width: 100%; height: auto; object-fit: contain; }
         .scan-text { text-align: center; color: #2563eb; font-size: 12px; font-weight: 700; letter-spacing: 1px; margin-bottom: 25px; }
         .details-list { display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px; border-bottom: 1px dashed #e2e8f0; padding-bottom: 20px; }
@@ -93,7 +94,6 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
 <div class="container">
     <div class="header">
         <div class="brand">
-            <!-- 🔥 LOCAL PATH ADDED HERE -->
             <img src="assets/images/logo.png" alt="<?= htmlspecialchars($merchant_name) ?>">
         </div>
         <div class="order-total-label">ORDER TOTAL</div>
@@ -105,7 +105,6 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
             <div class="qr-container">
                 <div id="qrcode"></div>
                 <div class="upi-logo-overlay">
-                    <!-- 🔥 LOCAL PATH ADDED HERE -->
                     <img src="assets/images/upi.png" alt="UPI">
                 </div>
             </div>
