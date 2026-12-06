@@ -4,6 +4,7 @@ $orderId = $_GET['order_id'] ?? '';
 
 if (empty($orderId)) { die("Order ID missing."); }
 
+// Fetch Order
 $url = rtrim(FIREBASE_DB_URL, '/') . '/orders/' . urlencode($orderId) . '.json';
 $ch  = curl_init($url);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -11,6 +12,7 @@ curl_setopt($ch, CURLOPT_TIMEOUT, 10);
 $order = json_decode(curl_exec($ch), true);
 curl_close($ch);
 
+// Verify status
 $status = $order['status'] ?? '';
 if (!$order || !in_array($status, ['paid', 'completed'], true)) {
     header("Location: /failed.php?order_id=" . urlencode($orderId));
@@ -18,7 +20,7 @@ if (!$order || !in_array($status, ['paid', 'completed'], true)) {
 }
 
 $utr = $order['utr'] ?? 'N/A';
-$merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP'; // 🔥 Dynamic
+$merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -33,6 +35,7 @@ $merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP'; // 🔥 Dynamic
         .container { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; border: 1px solid #e2e8f0; }
         .header { padding: 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
         .brand { display: flex; align-items: center; margin-bottom: 15px; }
+        /* 🔥 LOCAL PATH FOR LOGO */
         .brand img { height: 35px; object-fit: contain; }
         .order-total-label { font-size: 12px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; }
         .order-total-amount { font-size: 36px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 5px; }
@@ -60,7 +63,8 @@ $merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP'; // 🔥 Dynamic
 <div class="container">
     <div class="header">
         <div class="brand">
-            <img src="https://files.catbox.moe/0o2kji.png" alt="<?= htmlspecialchars($merchant_name) ?>">
+            <!-- 🔥 LOCAL PATH ADDED HERE -->
+            <img src="assets/images/logo.png" alt="<?= htmlspecialchars($merchant_name) ?>">
         </div>
         <div class="order-total-label">ORDER TOTAL</div>
         <div class="order-total-amount">₹<?= htmlspecialchars($order['amount'] ?? '0') ?> <span>INR</span></div>
@@ -79,7 +83,6 @@ $merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP'; // 🔥 Dynamic
         <div class="details-box">
             <div class="detail-row">
                 <span class="detail-label">Merchant</span>
-                <!-- 🔥 Dynamic Merchant -->
                 <span class="detail-value"><?= htmlspecialchars($merchant_name) ?></span>
             </div>
             <div class="detail-row">
