@@ -29,35 +29,50 @@ $merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP';
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         * { box-sizing: border-box; font-family: 'Inter', sans-serif; margin: 0; padding: 0; }
-        body { background: #f0f7ff; color: #1e293b; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px 10px; }
-        .container { width: 100%; max-width: 400px; background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; border: 1px solid #e2e8f0; }
-        .header { padding: 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
-        .brand { display: flex; align-items: center; margin-bottom: 15px; }
+        
+        /* 🔥 FIX: Full Screen Layout */
+        html, body { height: 100%; margin: 0; padding: 0; background: #fff; }
+        body { 
+            color: #1e293b; display: flex; flex-direction: column; 
+            height: 100vh; height: 100dvh; overflow: hidden;
+        }
+        
+        .container { 
+            width: 100%; max-width: 480px; margin: 0 auto;
+            height: 100%; display: flex; flex-direction: column;
+            background: #fff;
+        }
+        
+        /* Header fixed at top */
+        .header { padding: 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+        .brand { display: flex; align-items: center; margin-bottom: 12px; }
         .brand img { height: 45px; width: auto; object-fit: contain; }
         
-        .order-total-label { font-size: 12px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; }
-        .order-total-amount { font-size: 36px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 5px; }
-        .order-total-amount span { font-size: 16px; color: #64748b; font-weight: 600; }
+        .order-total-label { font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; }
+        .order-total-amount { font-size: 34px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 5px; }
+        .order-total-amount span { font-size: 15px; color: #64748b; font-weight: 600; }
 
-        .card-body { padding: 30px 20px; text-align: center; }
+        /* Body fills remaining space */
+        .card-body { 
+            padding: 20px; flex: 1; display: flex; flex-direction: column; 
+            overflow-y: auto; justify-content: space-between;
+        }
+        
+        .content-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; width: 100%; }
         
         /* 🔥 ANIMATION START */
         .success-icon-wrapper { 
-            margin: 0 auto 24px; width: 90px; height: 90px; 
+            margin: 0 auto 20px; width: 90px; height: 90px; 
             position: relative; display: flex; justify-content: center; align-items: center; 
         }
         
-        /* Ripple / Pulse effect (Pachhal na golaka) */
         .success-icon-wrapper::before, .success-icon-wrapper::after { 
             content: ''; position: absolute; inset: 0; 
             background: rgba(16,185,129,0.15); border-radius: 50%; 
             animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; 
         }
-        .success-icon-wrapper::after {
-            animation-delay: 0.5s;
-        }
+        .success-icon-wrapper::after { animation-delay: 0.5s; }
         
-        /* Main Green Circle (Pop-in effect) */
         .success-icon { 
             width: 70px; height: 70px; background: #10b981; 
             border-radius: 50%; display: flex; justify-content: center; align-items: center; 
@@ -65,11 +80,9 @@ $merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP';
             animation: pop-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
         }
         
-        /* The Checkmark (Drawing effect) */
         .success-icon svg { width: 38px; height: 38px; stroke: white; stroke-width: 3.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
         .success-icon svg polyline { 
-            stroke-dasharray: 48; 
-            stroke-dashoffset: 48; 
+            stroke-dasharray: 48; stroke-dashoffset: 48; 
             animation: draw-check 0.6s cubic-bezier(0.65, 0, 0.45, 1) 0.3s forwards; 
         }
 
@@ -87,10 +100,10 @@ $merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP';
         }
         /* 🔥 ANIMATION END */
 
-        h1 { font-size: 24px; font-weight: 800; color: #10b981; margin-bottom: 8px; }
-        .subtitle { font-size: 14px; color: #64748b; margin-bottom: 25px; font-weight: 500; }
+        h1 { font-size: 24px; font-weight: 800; color: #10b981; margin-bottom: 5px; text-align: center; }
+        .subtitle { font-size: 14px; color: #64748b; margin-bottom: 25px; font-weight: 500; text-align: center; }
 
-        .details-box { text-align: left; margin-bottom: 25px; background: #f8fafc; border-radius: 12px; padding: 10px 20px; border: 1px solid #e2e8f0; }
+        .details-box { text-align: left; margin-bottom: 20px; background: #f8fafc; border-radius: 12px; padding: 10px 20px; border: 1px solid #e2e8f0; width: 100%; }
         .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
         .detail-row:last-child { border-bottom: none; }
         .detail-label { color: #64748b; font-weight: 500; }
@@ -98,7 +111,14 @@ $merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP';
         
         .verified-badge { background: #dcfce7; color: #16a34a; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
         
-        .home-btn { width: 100%; padding: 16px; background: #e0f2fe; color: #2563eb; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; transition: 0.2s; text-decoration: none; }
+        /* Button pinned to bottom */
+        .btn-wrap { margin-top: auto; padding-top: 10px; width: 100%; }
+        .home-btn { 
+            width: 100%; padding: 16px; background: #e0f2fe; color: #2563eb; 
+            border: none; border-radius: 12px; font-size: 16px; font-weight: 700; 
+            cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; 
+            transition: 0.2s; text-decoration: none; 
+        }
         .home-btn:hover { background: #bae6fd; }
         .home-btn svg { fill: currentColor; }
     </style>
@@ -106,6 +126,7 @@ $merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP';
 <body>
 
 <div class="container">
+    <!-- Header fixed at top -->
     <div class="header">
         <div class="brand">
             <img src="assets/images/logo.png" alt="<?= htmlspecialchars($merchant_name) ?>">
@@ -114,44 +135,48 @@ $merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP';
         <div class="order-total-amount">₹<?= htmlspecialchars($order['amount'] ?? '0') ?> <span>INR</span></div>
     </div>
 
+    <!-- Main Content -->
     <div class="card-body">
-        
-        <!-- 🔥 ANIMATED SUCCESS TICK -->
-        <div class="success-icon-wrapper">
-            <div class="success-icon">
-                <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        <div class="content-wrap">
+            <div class="success-icon-wrapper">
+                <div class="success-icon">
+                    <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </div>
+            </div>
+
+            <h1>Payment Successful!</h1>
+            <p class="subtitle">Thank you for your payment.</p>
+
+            <div class="details-box">
+                <div class="detail-row">
+                    <span class="detail-label">Merchant</span>
+                    <span class="detail-value"><?= htmlspecialchars($merchant_name) ?></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Order ID</span>
+                    <span class="detail-value"><?= htmlspecialchars($orderId) ?></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Transaction ID</span>
+                    <span class="detail-value"><?= htmlspecialchars($utr) ?></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Verification</span>
+                    <span class="verified-badge">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        Payment received
+                    </span>
+                </div>
             </div>
         </div>
 
-        <h1>Payment Successful!</h1>
-        <p class="subtitle">Thank you for your payment.</p>
-
-        <div class="details-box">
-            <div class="detail-row">
-                <span class="detail-label">Merchant</span>
-                <span class="detail-value"><?= htmlspecialchars($merchant_name) ?></span>
-            </div>
-            <div class="detail-row">
-                <span class="detail-label">Order ID</span>
-                <span class="detail-value"><?= htmlspecialchars($orderId) ?></span>
-            </div>
-            <div class="detail-row">
-                <span class="detail-label">Transaction ID</span>
-                <span class="detail-value"><?= htmlspecialchars($utr) ?></span>
-            </div>
-            <div class="detail-row">
-                <span class="detail-label">Verification</span>
-                <span class="verified-badge">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    Payment received
-                </span>
-            </div>
+        <!-- Button pinned to bottom -->
+        <div class="btn-wrap">
+            <a href="/" class="home-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                Back to Home
+            </a>
         </div>
-
-        <a href="/" class="home-btn">
-            <svg width="20" height="20" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-            Back to Home
-        </a>
     </div>
 </div>
 
