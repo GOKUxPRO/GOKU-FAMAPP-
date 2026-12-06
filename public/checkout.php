@@ -2,8 +2,11 @@
 require_once __DIR__ . '/../config.php';
 $orderId = $_GET['order_id'] ?? '';
 
-if (empty($orderId)) { die("Order ID is missing!"); }
+if (empty($orderId)) {
+    die("Order ID is missing!");
+}
 
+// Load order from Firebase
 $url = rtrim(FIREBASE_DB_URL, '/') . '/orders/' . urlencode($orderId) . '.json';
 $ch  = curl_init($url);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -11,12 +14,15 @@ curl_setopt($ch, CURLOPT_TIMEOUT, 10);
 $order = json_decode(curl_exec($ch), true);
 curl_close($ch);
 
-if (!$order) { die("Order not found!"); }
+if (!$order) {
+    die("Order not found!");
+}
 
 $upi_id = $order['upi_id'] ?? '';
 $amount = $order['amount'] ?? '';
-$merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP'; // 🔥 Dynamic Name
+$merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP';
 
+// Fallback if upi_id missing
 if (empty($upi_id) && !empty($order['user_id'])) {
     $uUrl = rtrim(FIREBASE_DB_URL, '/') . '/users/' . urlencode($order['user_id']) . '.json';
     $ch   = curl_init($uUrl);
@@ -25,7 +31,7 @@ if (empty($upi_id) && !empty($order['user_id'])) {
     $userData = json_decode(curl_exec($ch), true);
     curl_close($ch);
     $upi_id = $userData['upi_id'] ?? ($userData['settings']['upi_id'] ?? '');
-    $merchant_name = $userData['settings']['merchant_name'] ?? $merchant_name; // fallback
+    $merchant_name = $userData['settings']['merchant_name'] ?? $merchant_name;
 }
 
 $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_name) . "&am=" . urlencode((string)$amount) . "&cu=INR";
@@ -44,6 +50,7 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
         .container { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; border: 1px solid #e2e8f0; }
         .header { padding: 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
         .brand { display: flex; align-items: center; margin-bottom: 15px; }
+        /* 🔥 LOCAL PATH FOR LOGO */
         .brand img { height: 35px; object-fit: contain; }
         .order-total-label { font-size: 12px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; }
         .order-total-amount { font-size: 36px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 5px; }
@@ -53,6 +60,7 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
         .qr-container { padding: 15px; border: 2px dashed #cbd5e1; border-radius: 16px; position: relative; background: #fff; }
         #qrcode img { margin: 0 auto; }
         .upi-logo-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 5px; border-radius: 8px; width: 65px; display: flex; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        /* 🔥 LOCAL PATH FOR UPI LOGO */
         .upi-logo-overlay img { width: 100%; height: auto; object-fit: contain; }
         .scan-text { text-align: center; color: #2563eb; font-size: 12px; font-weight: 700; letter-spacing: 1px; margin-bottom: 25px; }
         .details-list { display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px; border-bottom: 1px dashed #e2e8f0; padding-bottom: 20px; }
@@ -85,7 +93,8 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
 <div class="container">
     <div class="header">
         <div class="brand">
-            <img src="https://files.catbox.moe/0o2kji.png" alt="<?= htmlspecialchars($merchant_name) ?>">
+            <!-- 🔥 LOCAL PATH ADDED HERE -->
+            <img src="assets/images/logo.png" alt="<?= htmlspecialchars($merchant_name) ?>">
         </div>
         <div class="order-total-label">ORDER TOTAL</div>
         <div class="order-total-amount">₹<?= htmlspecialchars($amount) ?> <span>INR</span></div>
@@ -96,7 +105,8 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
             <div class="qr-container">
                 <div id="qrcode"></div>
                 <div class="upi-logo-overlay">
-                    <img src="https://files.catbox.moe/94g6by.png" alt="UPI">
+                    <!-- 🔥 LOCAL PATH ADDED HERE -->
+                    <img src="assets/images/upi.png" alt="UPI">
                 </div>
             </div>
         </div>
@@ -108,7 +118,6 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
                     <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
                     Merchant
                 </span>
-                <!-- 🔥 Ahiya dynamic merchant name aavshe -->
                 <span class="detail-value"><?= htmlspecialchars($merchant_name) ?></span>
             </div>
             <div class="detail-row">
