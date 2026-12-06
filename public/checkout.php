@@ -41,46 +41,52 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
     <style>
         * { box-sizing: border-box; font-family: 'Inter', sans-serif; margin: 0; padding: 0; }
         
-        /* 🔥 FIX: Body height lock to prevent scrolling */
+        /* 🔥 FIX: Full Screen Layout */
+        html, body { 
+            height: 100%; margin: 0; padding: 0; background: #fff;
+        }
         body { 
-            background: #f0f7ff; color: #1e293b; 
+            color: #1e293b; display: flex; flex-direction: column; 
             height: 100vh; height: 100dvh; overflow: hidden;
-            display: flex; justify-content: center; align-items: center; 
-            padding: 10px; 
         }
         
         .container { 
-            width: 100%; max-width: 400px; max-height: 98vh; 
-            background: #fff; border-radius: 20px; 
-            box-shadow: 0 10px 30px rgba(0,0,0,0.05); 
-            overflow: hidden; border: 1px solid #e2e8f0;
-            display: flex; flex-direction: column;
+            width: 100%; max-width: 480px; margin: 0 auto;
+            height: 100%; display: flex; flex-direction: column;
+            background: #fff;
         }
         
-        .header { padding: 15px 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
-        .brand { display: flex; align-items: center; margin-bottom: 10px; }
+        /* Header fixed at top */
+        .header { padding: 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+        .brand { display: flex; align-items: center; margin-bottom: 12px; }
         .brand img { height: 45px; width: auto; object-fit: contain; }
         
         .order-total-label { font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; }
-        .order-total-amount { font-size: 32px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 5px; }
-        .order-total-amount span { font-size: 14px; color: #64748b; font-weight: 600; }
+        .order-total-amount { font-size: 34px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 5px; }
+        .order-total-amount span { font-size: 15px; color: #64748b; font-weight: 600; }
 
-        .card-body { padding: 15px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        /* Body fills remaining space */
+        .card-body { 
+            padding: 20px; flex: 1; display: flex; flex-direction: column; 
+            overflow-y: auto; justify-content: space-between;
+        }
+        
+        .content-wrap { display: flex; flex-direction: column; gap: 15px; }
         
         /* QR Code */
-        .qr-wrapper { display: flex; justify-content: center; margin-bottom: 5px; position: relative; }
+        .qr-wrapper { display: flex; justify-content: center; margin-top: 5px; margin-bottom: 5px; position: relative; }
         .qr-container { padding: 10px; border: 2px dashed #cbd5e1; border-radius: 16px; position: relative; background: #fff; }
         .upi-logo-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 4px; border-radius: 6px; width: 45px; display: flex; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
         .upi-logo-overlay img { width: 100%; height: auto; object-fit: contain; }
         
-        .scan-text { text-align: center; color: #2563eb; font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-bottom: 5px; }
+        .scan-text { text-align: center; color: #2563eb; font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-bottom: 10px; }
 
-        /* 🔥 2x2 Grid Details */
+        /* 2x2 Grid Details */
         .details-grid { 
             display: grid; grid-template-columns: 1fr 1fr; gap: 10px; 
-            background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0;
+            background: #f8fafc; padding: 15px; border-radius: 12px; border: 1px solid #e2e8f0;
         }
-        .detail-item { display: flex; flex-direction: column; gap: 3px; }
+        .detail-item { display: flex; flex-direction: column; gap: 4px; }
         .detail-label { color: #64748b; font-size: 11px; font-weight: 600; text-transform: uppercase; }
         .detail-value { font-weight: 700; color: #0f172a; font-size: 13px; display: flex; align-items: center; gap: 4px; word-break: break-all; }
         .copy-btn { background: none; border: none; cursor: pointer; color: #94a3b8; padding: 0; display: flex; align-items: center; }
@@ -93,7 +99,7 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
         .input-label { font-size: 12px; font-weight: 700; color: #0f172a; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
         .input-wrapper { position: relative; display: flex; align-items: center; }
         .input-wrapper input { 
-            width: 100%; padding: 12px 12px 12px 36px; 
+            width: 100%; padding: 14px 14px 14px 38px; 
             border: 1.5px solid #cbd5e1; border-radius: 10px; 
             font-size: 14px; font-weight: 600; outline: none; transition: 0.2s; color: #0f172a; 
             background: #fff;
@@ -102,17 +108,19 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
         .input-wrapper input::placeholder { color: #94a3b8; font-weight: 500; font-size: 13px; text-transform: none;}
         .input-icon { position: absolute; left: 12px; fill: #94a3b8; width: 16px; height: 16px; }
         
+        /* Button at bottom */
+        .btn-wrap { margin-top: auto; padding-top: 15px; padding-bottom: 5px; }
         .verify-btn { 
-            width: 100%; padding: 14px; background: #3b82f6; color: #fff; 
-            border: none; border-radius: 10px; font-size: 15px; font-weight: 700; 
+            width: 100%; padding: 16px; background: #3b82f6; color: #fff; 
+            border: none; border-radius: 12px; font-size: 16px; font-weight: 700; 
             cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; 
-            transition: 0.2s; box-shadow: 0 4px 12px rgba(59,130,246,0.3); margin-top: auto;
+            transition: 0.2s; box-shadow: 0 4px 15px rgba(59,130,246,0.3);
         }
         .verify-btn:hover { background: #2563eb; }
         .verify-btn:disabled { opacity: 0.7; cursor: not-allowed; }
         
-        #toast { visibility: hidden; min-width: 200px; background-color: #10b981; color: #fff; text-align: center; border-radius: 8px; padding: 10px; position: fixed; z-index: 1000; left: 50%; bottom: 20px; font-size: 13px; font-weight: 600; transform: translateX(-50%); opacity: 0; transition: opacity 0.3s, bottom 0.3s; }
-        #toast.show { visibility: visible; opacity: 1; bottom: 40px; }
+        #toast { visibility: hidden; min-width: 200px; background-color: #10b981; color: #fff; text-align: center; border-radius: 8px; padding: 10px; position: fixed; z-index: 1000; left: 50%; bottom: 30px; font-size: 13px; font-weight: 600; transform: translateX(-50%); opacity: 0; transition: opacity 0.3s, bottom 0.3s; }
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
         .spinner { border: 2px solid rgba(255,255,255,0.3); border-top: 2px solid #fff; border-radius: 50%; width: 18px; height: 18px; animation: spin 1s linear infinite; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
@@ -120,6 +128,7 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
 <body>
 
 <div class="container">
+    <!-- Header Section -->
     <div class="header">
         <div class="brand">
             <img src="assets/images/logo.png" alt="<?= htmlspecialchars($merchant_name) ?>">
@@ -128,68 +137,72 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
         <div class="order-total-amount">₹<?= htmlspecialchars($amount) ?> <span>INR</span></div>
     </div>
 
+    <!-- Main Content (Fills screen) -->
     <div class="card-body">
-        <div class="qr-wrapper">
-            <div class="qr-container">
-                <div id="qrcode"></div>
-                <div class="upi-logo-overlay">
-                    <img src="assets/images/upi.png" alt="UPI">
+        <div class="content-wrap">
+            <div class="qr-wrapper">
+                <div class="qr-container">
+                    <div id="qrcode"></div>
+                    <div class="upi-logo-overlay">
+                        <img src="assets/images/upi.png" alt="UPI">
+                    </div>
+                </div>
+            </div>
+            <div class="scan-text">SCAN WITH ANY UPI APP</div>
+
+            <div class="details-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Merchant</span>
+                    <span class="detail-value"><?= htmlspecialchars($merchant_name) ?></span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">UPI ID</span>
+                    <span class="detail-value">
+                        <?= htmlspecialchars($upi_id) ?>
+                        <button class="copy-btn" onclick="copyText('<?= htmlspecialchars($upi_id) ?>')">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        </button>
+                    </span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Expires in</span>
+                    <span class="detail-value">
+                        <span class="timer-badge">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            <span id="timer">10:00</span>
+                        </span>
+                    </span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Order ID</span>
+                    <span class="detail-value">
+                        <?= htmlspecialchars($orderId) ?>
+                        <button class="copy-btn" onclick="copyText('<?= htmlspecialchars($orderId) ?>')">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        </button>
+                    </span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label class="input-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#2563eb"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-5 14H4v-2h11v2zm3-4H4v-2h14v2zm0-4H4V8h14v2z"/></svg>
+                    UTR / Transaction ID
+                </label>
+                <div class="input-wrapper">
+                    <svg class="input-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                    <input type="text" id="utrInput" placeholder="Enter UTR or Transaction ID" autocomplete="off" style="text-transform: uppercase;">
                 </div>
             </div>
         </div>
-        <div class="scan-text">SCAN WITH ANY UPI APP</div>
 
-        <!-- 🔥 2x2 Grid to save vertical space -->
-        <div class="details-grid">
-            <div class="detail-item">
-                <span class="detail-label">Merchant</span>
-                <span class="detail-value"><?= htmlspecialchars($merchant_name) ?></span>
-            </div>
-            <div class="detail-item">
-                <span class="detail-label">UPI ID</span>
-                <span class="detail-value">
-                    <?= htmlspecialchars($upi_id) ?>
-                    <button class="copy-btn" onclick="copyText('<?= htmlspecialchars($upi_id) ?>')">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                    </button>
-                </span>
-            </div>
-            <div class="detail-item">
-                <span class="detail-label">Expires in</span>
-                <span class="detail-value">
-                    <span class="timer-badge">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                        <span id="timer">10:00</span>
-                    </span>
-                </span>
-            </div>
-            <div class="detail-item">
-                <span class="detail-label">Order ID</span>
-                <span class="detail-value">
-                    <?= htmlspecialchars($orderId) ?>
-                    <button class="copy-btn" onclick="copyText('<?= htmlspecialchars($orderId) ?>')">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                    </button>
-                </span>
-            </div>
+        <!-- Button pinned to bottom -->
+        <div class="btn-wrap">
+            <button class="verify-btn" id="verifyBtn" onclick="submitUTR()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                Verify Payment
+            </button>
         </div>
-
-        <!-- 🔥 Single Input (Transaction ID removed) -->
-        <div class="input-group">
-            <label class="input-label">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="#2563eb"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-5 14H4v-2h11v2zm3-4H4v-2h14v2zm0-4H4V8h14v2z"/></svg>
-                UTR / Transaction ID
-            </label>
-            <div class="input-wrapper">
-                <svg class="input-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-                <input type="text" id="utrInput" placeholder="Enter UTR or Transaction ID" autocomplete="off" style="text-transform: uppercase;">
-            </div>
-        </div>
-
-        <button class="verify-btn" id="verifyBtn" onclick="submitUTR()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-            Verify Payment
-        </button>
     </div>
 </div>
 
@@ -199,7 +212,6 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
     const orderId = <?= json_encode($orderId) ?>;
     const upiUri = <?= json_encode($upiUri) ?>;
     
-    // 🔥 QR Size reduced to 140x140 to fit screen
     new QRCode(document.getElementById("qrcode"), {
         text: upiUri,
         width: 140,
@@ -269,12 +281,12 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
             } else {
                 alert("❌ " + (data.error || "Verification failed."));
                 btn.disabled = false;
-                btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Verify Payment';
+                btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Verify Payment';
             }
         } catch(e) {
             alert("Network error. Please try again.");
             btn.disabled = false;
-            btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Verify Payment';
+            btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Verify Payment';
         }
     }
 </script>
