@@ -5,7 +5,7 @@ require __DIR__ . '/db.php';
 echo "🚀 Worker Started...\n";
 
 function _get_creds(array $u): array {
-    $email = $u['email']        ?? ($u['settings']['gmail']        ?? '');
+    $email = $u['email'] ?? ($u['settings']['gmail'] ?? '');
     $enc   = $u['app_password'] ?? ($u['settings']['app_password'] ?? '');
     return [trim((string)$email), $enc];
 }
@@ -38,7 +38,7 @@ while (true) {
 
             $inbox = @imap_open("{imap.gmail.com:993/imap/ssl}INBOX", $email, $pass);
             if (!$inbox) {
-                echo "❌ IMAP login failed for {$email}: " . imap_last_error() . "\n";
+                echo "❌ IMAP login failed for {$email}\n";
                 continue;
             }
 
@@ -47,8 +47,6 @@ while (true) {
                 imap_close($inbox);
                 continue;
             }
-
-            echo "📬 " . count($emails) . " FamApp email(s) found\n";
 
             rsort($emails);
             $recentEmails = array_slice($emails, 0, 15);
@@ -75,18 +73,26 @@ while (true) {
                 }
                 if ($amount <= 0) continue;
 
-                // 🎯 BUG 1 FIX: Email ma "Transaction ID : FMPIB..." hoy che, "UTR" nahi.
+                // 🎯 FIX: Extract UTR separately
                 $utr = '';
-                if (preg_match('/(?:UTR|Transaction ID|Txn ID)\s*[:\-]?\s*([A-Za-z0-9]{8,25})/i', $cleanBody, $um)) {
+                if (preg_match('/UTR\s*[:\-]?\s*([A-Za-z0-9]{8,25})/i', $cleanBody, $um)) {
                     $utr = trim($um[1]);
                 }
+                
+                // 🎯 FIX: Extract Transaction ID separately
+                $txnId = '';
+                if (preg_match('/(?:Transaction ID|Txn ID)\s*[:\-]?\s*([A-Za-z0-9]{8,25})/i', $cleanBody, $tm)) {
+                    $txnId = trim($tm[1]);
+                }
+                
+                // Fallback jo koi ek na male
+                if (empty($utr) && !empty($txnId)) $utr = $txnId;
+                if (empty($txnId) && !empty($utr)) $txnId = $utr;
 
                 $sender = "Unknown";
                 if (preg_match('/from\s+([A-Za-z][A-Za-z0-9\s\.\-]{1,45}?)(?=\s*(?:Transaction|Txn|Date|Updated|Balance|If|on\s|$))/iu', $cleanBody, $sm)) {
                     $sender = trim($sm[1]);
                 }
-
-                $txnId = $utr !== '' ? $utr : ('MSG_' . substr($message_id, 0, 12));
 
                 // Save Payment
                 $database->getReference('payments/' . $userId)->push([
@@ -98,35 +104,26 @@ while (true) {
                     'source_msg_id'  => $message_id,
                 ]);
 
-                echo "   ✅ Saved Payment: ₹{$amount} | UTR: {$utr}\n";
+                echo "   ✅ Saved Payment: ₹{$amount} | UTR: {$utr} | Txn: {$txnId}\n";
 
                 // Auto-Match Pending Orders
                 $orders = $database->getReference('orders')->getValue() ?: [];
                 $matchedOrders = 0;
 
                 foreach ($orders as $oid => $o) {
-                    // 🎯 BUG 3 FIX: check both user_id and user_uid
                     $orderUserId = $o['user_id'] ?? $o['user_uid'] ?? '';
                     
-                    if (
-                        $orderUserId === $userId &&
-                        ($o['status'] ?? '') === 'pending' &&
-                        abs((float)($o['amount'] ?? 0) - $amount) < 0.01
-                    ) {
+                    if ($orderUserId === $userId && ($o['status'] ?? '') === 'pending' && abs((float)($o['amount'] ?? 0) - $amount) < 0.01) {
                         $database->getReference('orders/' . $oid)->update([
                             'status'       => 'paid',
                             'is_completed' => true,
-                            'utr'          => $txnId,
+                            'utr'          => $utr,
                             'completed_at' => time(),
                         ]);
                         echo "   🎯 Auto-matched Order: {$oid} → PAID\n";
                         $matchedOrders++;
                         break;
                     }
-                }
-
-                if ($matchedOrders === 0) {
-                    echo "   ⚠️  No matching pending order found for ₹{$amount}\n";
                 }
 
                 $database->getReference('processed_emails/' . $message_id)->set(time());
