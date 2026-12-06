@@ -12,7 +12,7 @@ if (empty($apiKey) || empty($amount)) {
     exit;
 }
 
-// 2. ફાયરબેઝમાંથી બધા યુઝર્સ લાવો (ઇન્ડેક્સ એરર ટાળવા માટે)
+// 2. ફાયરબેઝમાંથી બધા યુઝર્સ લાવો
 $usersUrl = rtrim(FIREBASE_DB_URL, '/') . '/users.json';
 $ch = curl_init($usersUrl);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -45,8 +45,9 @@ if (!$userData) {
     exit;
 }
 
-// 4. યુઝરની UPI ID મેળવો
-$upi_id = $userData['settings']['upi_id'] ?? '';
+// 4. યુઝરની UPI ID અને Merchant Name મેળવો
+$upi_id = $userData['upi_id'] ?? ($userData['settings']['upi_id'] ?? '');
+$merchant_name = $userData['merchant_name'] ?? ($userData['settings']['merchant_name'] ?? 'GOKUxFAMAAP');
 
 if (empty($upi_id)) {
     http_response_code(400);
@@ -57,22 +58,23 @@ if (empty($upi_id)) {
 // 5. યુનિક ઓર્ડર ID બનાવો
 $orderId = 'order_' . strtoupper(bin2hex(random_bytes(3)));
 
-// 6. UPI લિંક બનાવો (🔥 FIX: અહીં કોઈપણ પ્રકારનું urlencode નથી, જેથી @ સચવાય)
-$upiUri = "upi://pay?pa=" . $upi_id . "&pn=FamGateway&am=" . $amount . "&cu=INR";
+// 6. UPI લિંક બનાવો (🔥 હવે અહીં ડાયનેમિક મર્ચન્ટ નેમ આવશે)
+$upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_name) . "&am=" . urlencode((string)$amount) . "&cu=INR";
 
-// QR ઇમેજ બનાવવા માટે લિંકને એન્કોડ કરવી પડે (પણ UPI લિંકને નહીં)
+// QR ઇમેજ બનાવવા માટે લિંકને એન્કોડ કરવી પડે
 $qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" . urlencode($upiUri);
 
 // 7. ડેટાબેઝમાં ઓર્ડર સેવ કરો
 $orderData = [
-    'order_id'   => $orderId,
-    'user_uid'   => $uid,
-    'amount'     => $amount,
-    'upi_id'     => $upi_id,
-    'status'     => 'pending',
-    'created_at' => time(),
-    'qr_url'     => $qrUrl,
-    'upi_link'   => $upiUri
+    'order_id'      => $orderId,
+    'user_uid'      => $uid,
+    'upi_id'        => $upi_id,
+    'merchant_name' => $merchant_name, // 🔥 ઓર્ડરમાં પણ સેવ કરો
+    'amount'        => $amount,
+    'status'        => 'pending',
+    'created_at'    => time(),
+    'qr_url'        => $qrUrl,
+    'upi_link'      => $upiUri
 ];
 
 $orderUrl = rtrim(FIREBASE_DB_URL, '/') . '/orders/' . $orderId . '.json';
@@ -88,9 +90,10 @@ curl_close($ch);
 
 // 8. રિસ્પોન્સ પાછો આપો
 echo json_encode([
-    'status'   => 'success',
-    'order_id' => $orderId,
-    'upi_id'   => $upi_id,
-    'qr_url'   => $qrUrl,
-    'upi_link' => $upiUri
+    'status'        => 'success',
+    'order_id'      => $orderId,
+    'upi_id'        => $upi_id,
+    'merchant_name' => $merchant_name, // 🔥 રિસ્પોન્સમાં પણ મોકલો
+    'qr_url'        => $qrUrl,
+    'upi_link'      => $upiUri
 ]);
