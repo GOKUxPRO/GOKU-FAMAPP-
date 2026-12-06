@@ -22,14 +22,11 @@ $user = current_user();
 <!-- ================= NAV ================= -->
 <header class="nav">
   <div class="shell nav-inner">
-    <a class="brand" href="index.php">
-      <span class="brand-mark">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-        </svg>
-      </span>
-      FamGateway
+    <!-- 🔥 LOGO ADDED HERE (Header) -->
+    <a class="brand" href="index.php" style="display: flex; align-items: center; text-decoration: none;">
+      <img src="assets/images/logo.png" alt="FamGateway" style="height: 32px; width: auto; max-width: 160px; object-fit: contain;">
     </a>
+    
     <ul class="links">
       <li><a href="#flow">How it works</a></li>
       <li><a href="#api">API</a></li>
@@ -40,21 +37,19 @@ $user = current_user();
     <!-- Navbar Actions (Dynamic) -->
     <div class="nav-actions" style="display: flex; align-items: center; gap: 15px;">
       <?php if ($user): ?>
-        <!-- 🔥 નવું બટન: API અને Gmail કનેક્ટ કરવા માટે -->
-        <a href="settings.php" style="background: #3b82f6; color: white; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 14px; margin-right: 5px;">Connect API</a>
+        <a href="settings.php" style="background: #3b82f6; color: white; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 14px; white-space: nowrap;">Connect API</a>
 
-        <!-- જો લોગિન હોય તો આ દેખાશે -->
         <div class="user-profile" style="display: flex; align-items: center; gap: 10px;">
           <?php if (!empty($user['picture'])): ?>
             <img src="<?= htmlspecialchars($user['picture']) ?>" alt="Profile" style="width: 34px; height: 34px; border-radius: 50%; border: 2px solid #3b82f6;">
           <?php endif; ?>
           <span style="color: #fff; font-weight: 500; font-size: 14px; display: none; md:display: inline-block;"><?= htmlspecialchars($user['name'] ?? 'User') ?></span>
-          <button onclick="logout()" style="background: #ef4444; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: inherit;">Logout</button>
+          <button onclick="logout()" style="background: #ef4444; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: inherit; white-space: nowrap;">Logout</button>
         </div>
       <?php else: ?>
-        <!-- જો લોગિન ના હોય તો આ દેખાશે -->
-        <a class="login" href="login.html">Sign in</a>
-        <a class="nav-cta" href="register.php">Get API key <span>↗</span></a>
+        <!-- 🔥 Mobile mate "Sign in" ne thodo hide karyo che jethi overlap na thay -->
+        <a class="login" href="login.html" style="white-space: nowrap;">Sign in</a>
+        <a class="nav-cta" href="register.php" style="white-space: nowrap;">Get API key <span>↗</span></a>
       <?php endif; ?>
     </div>
 
@@ -74,7 +69,6 @@ $user = current_user();
   <div class="mobile-menu-actions">
     <?php if ($user): ?>
       <div style="padding: 10px; color: #fff; text-align: center; font-weight: bold;">Hello, <?= htmlspecialchars($user['name'] ?? 'User') ?></div>
-      <!-- નવું બટન -->
       <a class="mobile-login" href="settings.php" style="background:#3b82f6; color:white; margin-bottom: 5px;">Connect API</a>
       <a class="mobile-login" href="#" onclick="logout()" style="background:#ef4444; color:white;">Logout</a>
     <?php else: ?>
@@ -398,11 +392,9 @@ $user = current_user();
   <div class="shell">
     <div class="foot-grid">
       <div class="foot-brand">
-        <a class="brand" href="index.php" style="color:#fff;font-size:15px;">
-          <span class="brand-mark">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          </span>
-          FamGateway
+        <!-- 🔥 LOGO ADDED HERE (Footer) -->
+        <a class="brand" href="index.php" style="display: flex; align-items: center; text-decoration: none; margin-bottom: 15px;">
+          <img src="assets/images/logo.png" alt="FamGateway" style="height: 28px; width: auto; max-width: 140px; object-fit: contain;">
         </a>
         <p>Automated UPI payment verification for developers. Reads FamApp emails, verifies UTRs, fires webhooks.</p>
       </div>
