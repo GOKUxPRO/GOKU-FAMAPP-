@@ -1,5 +1,4 @@
 <?php
-// 🔥 PHP warnings/notices ne JSON ma interfere na karvva mate error display off karo
 ini_set('display_errors', 0);
 error_reporting(0);
 
@@ -17,12 +16,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$data         = json_decode(file_get_contents('php://input'), true);
-$gmail        = trim($data['gmail']        ?? '');
-$app_password = trim($data['app_password'] ?? '');
-$upi_id       = trim($data['upi_id']       ?? '');
+$data          = json_decode(file_get_contents('php://input'), true);
+$gmail         = trim($data['gmail']         ?? '');
+$app_password  = trim($data['app_password']  ?? '');
+$upi_id        = trim($data['upi_id']        ?? '');
+$merchant_name = trim($data['merchant_name'] ?? 'GOKUxFAMAAP'); // 🔥 Navu field
 
-// Gmail App Password ma space remove karo
 $app_password = str_replace(' ', '', $app_password);
 
 if (empty($gmail) || empty($upi_id)) {
@@ -44,17 +43,17 @@ $uid = $user['uid'];
 
 try {
     $settingsData = [
-        'gmail'        => $gmail,
-        'upi_id'       => $upi_id,
-        'connected_at' => time(),
-        'status'       => 'active',
+        'gmail'         => $gmail,
+        'upi_id'        => $upi_id,
+        'merchant_name' => $merchant_name, // 🔥 Save thashe
+        'connected_at'  => time(),
+        'status'        => 'active',
     ];
 
     if (!empty($app_password)) {
         $settingsData['app_password'] = _encrypt_pass($app_password);
     }
 
-    // 🔥 Admin SDK thi data save karo
     $database->getReference('users/' . $uid . '/settings')->update($settingsData);
     $database->getReference('users/' . $uid . '/status')->set('active');
 
@@ -62,9 +61,5 @@ try {
 
 } catch (\Throwable $e) {
     http_response_code(500);
-    // Asli error ne JSON ma return karo
-    echo json_encode([
-        'error'   => 'Database save failed',
-        'details' => $e->getMessage(),
-    ]);
+    echo json_encode(['error' => 'Database save failed', 'details' => $e->getMessage()]);
 }
