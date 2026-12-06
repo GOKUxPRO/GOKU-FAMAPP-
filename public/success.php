@@ -4,7 +4,6 @@ $orderId = $_GET['order_id'] ?? '';
 
 if (empty($orderId)) { die("Order ID missing."); }
 
-// Fetch Order
 $url = rtrim(FIREBASE_DB_URL, '/') . '/orders/' . urlencode($orderId) . '.json';
 $ch  = curl_init($url);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -12,7 +11,6 @@ curl_setopt($ch, CURLOPT_TIMEOUT, 10);
 $order = json_decode(curl_exec($ch), true);
 curl_close($ch);
 
-// Verify status
 $status = $order['status'] ?? '';
 if (!$order || !in_array($status, ['paid', 'completed'], true)) {
     header("Location: /failed.php?order_id=" . urlencode($orderId));
@@ -35,8 +33,10 @@ $merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP';
         .container { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; border: 1px solid #e2e8f0; }
         .header { padding: 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
         .brand { display: flex; align-items: center; margin-bottom: 15px; }
-        /* 🔥 LOCAL PATH FOR LOGO */
-        .brand img { height: 35px; object-fit: contain; }
+        
+        /* 🔥 LOGO SIZE MOTU KARYU (60px) */
+        .brand img { height: 60px; width: auto; max-width: 100%; object-fit: contain; }
+        
         .order-total-label { font-size: 12px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; }
         .order-total-amount { font-size: 36px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 5px; }
         .order-total-amount span { font-size: 16px; color: #64748b; font-weight: 600; }
@@ -63,7 +63,6 @@ $merchant_name = $order['merchant_name'] ?? 'GOKUxFAMAAP';
 <div class="container">
     <div class="header">
         <div class="brand">
-            <!-- 🔥 LOCAL PATH ADDED HERE -->
             <img src="assets/images/logo.png" alt="<?= htmlspecialchars($merchant_name) ?>">
         </div>
         <div class="order-total-label">ORDER TOTAL</div>
