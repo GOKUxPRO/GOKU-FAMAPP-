@@ -1,0 +1,20 @@
+# FamGateway
+
+> FamGateway is an automated UPI payment verification gateway designed for developers. It uses Gmail IMAP to read FamApp payment emails, extracts the UTR and amount, and verifies payments automatically.
+
+## Features
+- Gmail IMAP reading to extract transaction details.
+- Automatic order matching based on amount and UTR.
+- Secure AES-256 encryption for Gmail App Passwords.
+- Simple REST API for creating orders and checking status.
+- Hosted checkout page with dynamic UPI QR codes.
+
+## API Endpoints
+- `POST /api.php?action=create_order`: Creates a new payment order and returns a checkout link.
+- `GET /api/check_status.php?order_id={id}`: Checks the payment status of an order.
+
+## Tech Stack
+- PHP Backend
+- Firebase Realtime Database
+- Gmail IMAP
+- Railway (Hosting)
