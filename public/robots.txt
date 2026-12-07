@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /worker.php
+
+Sitemap: https://goku-famapp-production.up.railway.app/sitemap.xml
