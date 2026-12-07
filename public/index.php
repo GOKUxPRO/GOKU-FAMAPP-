@@ -102,7 +102,7 @@ if ($user) {
     .links { display: flex; gap: 30px; list-style: none; font-weight: 600; font-size: 14px; color: var(--muted); }
     .links a:hover { color: var(--primary); }
     
-    .btn { padding: 10px 20px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit;}
+    .btn { padding: 10px 20px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; -webkit-tap-highlight-color: transparent;}
     .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
     .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); }
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
@@ -138,9 +138,21 @@ if ($user) {
     .mockup-logo { height: 30px; margin-bottom: 15px; }
     .mockup-amount { font-size: 32px; font-weight: 800; color: var(--text); margin-bottom: 5px; }
     .mockup-merchant { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 20px; }
-    .mockup-qr { width: 140px; height: 140px; margin: 0 auto 15px; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 10px; position: relative; }
-    .mockup-qr img { width: 100%; height: 100%; }
-    .mockup-qr-logo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 3px; border-radius: 5px; width: 35px; }
+    
+    /* Fixed QR Mockup */
+    .mockup-qr { 
+        width: 140px; height: 140px; margin: 0 auto 15px; 
+        border: 2px dashed #cbd5e1; border-radius: 12px; 
+        padding: 10px; position: relative; background: #fff;
+    }
+    .mockup-qr svg { width: 100%; height: 100%; }
+    .mockup-qr-logo { 
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+        background: #fff; padding: 3px; border-radius: 6px; 
+        width: 30px !important; height: auto !important; 
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
     .mockup-scan-text { font-size: 10px; color: var(--primary); font-weight: 700; letter-spacing: 1px; margin-bottom: 15px; }
     
     .mockup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 15px; text-align: left; }
@@ -149,7 +161,15 @@ if ($user) {
     .mockup-timer { color: var(--primary); background: #e0f2fe; padding: 2px 6px; border-radius: 4px; font-size: 10px; display: inline-flex; align-items: center; gap: 3px; }
     
     .mockup-input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; margin-bottom: 10px; text-align: left; color: #94a3b8; background: #fff;}
-    .mockup-btn { width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 14px; display: flex; justify-content: center; align-items: center; gap: 6px; }
+    
+    /* Fixed Button Overlay */
+    .mockup-btn { 
+        width: 100%; padding: 12px; background: var(--primary); color: #fff; 
+        border: none; border-radius: 8px; font-weight: 700; font-size: 14px; 
+        display: flex; justify-content: center; align-items: center; gap: 6px; 
+        box-shadow: 0 4px 10px rgba(37,99,235,0.2); 
+        -webkit-tap-highlight-color: transparent; outline: none; cursor: default;
+    }
 
     @keyframes floatMockup { 0% { transform: translateY(0px); } 50% { transform: translateY(-15px); } 100% { transform: translateY(0px); } }
 
@@ -201,7 +221,7 @@ if ($user) {
     .foot-col a:hover { color: var(--primary); }
     .legal { max-width: 1200px; margin: 40px auto 0; padding-top: 20px; border-top: 1px solid var(--border); text-align: center; color: var(--muted); font-size: 13px; }
 
-    /* Modals (Same as before) */
+    /* Modals */
     .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(8px); z-index: 9999; display: none; opacity: 0; transition: opacity 0.3s; justify-content: center; align-items: center; padding: 20px;}
     .modal-overlay.active { display: flex; opacity: 1; }
     .modal-content { background: #fff; border-radius: 24px; max-width: 450px; width: 100%; padding: 30px; box-shadow: 0 25px 50px rgba(0,0,0,0.15); transform: scale(0.95); transition: transform 0.3s; max-height: 90vh; overflow-y: auto; position: relative;}
@@ -301,14 +321,16 @@ if ($user) {
         <div class="mockup-amount">₹10 <span style="font-size: 14px; color: #64748b;">INR</span></div>
         <div class="mockup-merchant">Paying to GOKUxFAMAAP</div>
         
+        <!-- 🔥 FIXED: Demo QR + Small UPI Logo -->
         <div class="mockup-qr">
-          <!-- Fake QR pattern for visual -->
-          <svg viewBox="0 0 100 100" style="width: 100%; height: 100%; opacity: 0.8;">
-             <rect x="10" y="10" width="20" height="20" fill="#0f172a"/><rect x="70" y="10" width="20" height="20" fill="#0f172a"/><rect x="10" y="70" width="20" height="20" fill="#0f172a"/>
-             <path d="M40 10 h10 v10 h-10 z M50 20 h10 v10 h-10 z M60 10 h10 v10 h-10 z M40 30 h10 v10 h-10 z M60 30 h10 v10 h-10 z M20 40 h10 v10 h-10 z M40 50 h20 v10 h-20 z M20 60 h10 v10 h-10 z M40 70 h10 v10 h-10 z M60 60 h10 v10 h-10 z M80 40 h10 v10 h-10 z M80 60 h10 v10 h-10 z" fill="#0f172a"/>
+          <svg viewBox="0 0 100 100" style="width: 100%; height: 100%;">
+             <!-- Fake QR SVG Pattern -->
+             <rect x="5" y="5" width="20" height="20" fill="#0f172a"/><rect x="75" y="5" width="20" height="20" fill="#0f172a"/><rect x="5" y="75" width="20" height="20" fill="#0f172a"/>
+             <path d="M35 5 h10 v10 h-10 z M45 15 h10 v10 h-10 z M55 5 h10 v10 h-10 z M35 25 h10 v10 h-10 z M55 25 h10 v10 h-10 z M15 35 h10 v10 h-10 z M35 45 h20 v10 h-20 z M15 55 h10 v10 h-10 z M35 65 h10 v10 h-10 z M55 55 h10 v10 h-10 z M75 35 h10 v10 h-10 z M75 55 h10 v10 h-10 z M65 75 h10 v10 h-10 z M85 75 h10 v10 h-10 z M45 85 h10 v10 h-10 z M75 85 h10 v10 h-10 z" fill="#0f172a"/>
           </svg>
           <img src="assets/images/upi.png" class="mockup-qr-logo" alt="UPI">
         </div>
+        
         <div class="mockup-scan-text">SCAN WITH ANY UPI APP</div>
         
         <div class="mockup-grid">
@@ -331,6 +353,8 @@ if ($user) {
         </div>
 
         <div class="mockup-input">ENTER UTR / TRANSACTION ID</div>
+        
+        <!-- 🔥 FIXED: Button no blue overlay -->
         <button class="mockup-btn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
           Verify Payment
