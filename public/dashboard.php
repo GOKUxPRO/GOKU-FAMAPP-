@@ -25,7 +25,6 @@ $apiKey = $userData['api_key'] ?? '';
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style> 
         body { font-family: 'Plus Jakarta Sans', sans-serif; } 
-        /* Hide scrollbar for clean look */
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
     </style>
@@ -34,7 +33,6 @@ $apiKey = $userData['api_key'] ?? '';
 
     <!-- 🔥 SIDEBAR -->
     <aside class="w-64 bg-[#0f172a] text-slate-300 flex flex-col h-full hidden md:flex">
-        <!-- 🔥 LOGO CHANGED HERE -->
         <div class="p-6 border-b border-slate-800 flex items-center justify-center">
             <img src="assets/images/logo.png" alt="FamGateway" class="h-8 object-contain">
         </div>
@@ -164,11 +162,12 @@ $apiKey = $userData['api_key'] ?? '';
                     <h3 class="font-bold text-lg mb-4 text-slate-800">Generate Payment Link</h3>
                     <div class="flex gap-4">
                         <input type="number" id="linkAmount" placeholder="Enter Amount (₹)" class="flex-1 border-2 border-slate-200 rounded-lg p-3 outline-none focus:border-blue-500 font-semibold">
-                        <button onclick="generatePaymentLink()" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-blue-700 transition">Generate</button>
+                        <button onclick="generatePaymentLink(event)" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-blue-700 transition">Generate</button>
                     </div>
                     <div id="linkResult" class="hidden mt-4 p-4 bg-green-50 border border-green-200 rounded-lg break-all">
                         <p class="text-sm font-bold text-green-700 mb-1">Payment Link Generated:</p>
-                        <p id="generatedLinkText" class="font-mono text-sm text-green-800"></p>
+                        <p id="generatedLinkText" class="font-mono text-sm text-green-800 mb-3"></p>
+                        <button onclick="copyPaymentLink()" class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm hover:bg-green-700">Copy Link</button>
                     </div>
                 </div>
             </div>
@@ -286,27 +285,24 @@ $apiKey = $userData['api_key'] ?? '';
     </div>
 
     <script>
+        const existingApiKey = "<?= $apiKey ?>"; // 🔥 PHP thi JS ma key pass kari
+
         // 🔥 Sidebar Navigation Logic
         function showSection(sectionId) {
-            // Hide all sections
             document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
-            // Remove active state from all links
             document.querySelectorAll('.sidebar-link').forEach(el => {
                 el.classList.remove('bg-blue-600', 'text-white');
                 el.classList.add('text-slate-300', 'hover:bg-slate-800');
             });
             
-            // Show target section
             document.getElementById('section-' + sectionId).classList.remove('hidden');
             
-            // Highlight active link
             const activeLink = document.getElementById('link-' + sectionId);
             if(activeLink) {
                 activeLink.classList.add('bg-blue-600', 'text-white');
                 activeLink.classList.remove('text-slate-300', 'hover:bg-slate-800');
             }
             
-            // Update Title
             document.getElementById('page-title').innerText = activeLink.innerText.trim();
         }
 
@@ -338,12 +334,10 @@ $apiKey = $userData['api_key'] ?? '';
             };
 
             try {
-                // 1. Save Profile (Name, WhatsApp, Pin)
                 await fetch('/api/save_profile.php', {
                     method: 'POST', body: JSON.stringify(data), headers: {'Content-Type': 'application/json'}
                 });
 
-                // 2. Generate Key
                 const res = await fetch('/api/generate_key.php', { method: 'POST' });
                 const result = await res.json();
 
@@ -351,7 +345,7 @@ $apiKey = $userData['api_key'] ?? '';
                     document.getElementById('apiForm').classList.add('hidden');
                     document.getElementById('keyResult').classList.remove('hidden');
                     document.getElementById('apiKeyText').innerText = result.api_key;
-                    document.getElementById('apiKeyDisplay').innerText = result.api_key; // Update main UI
+                    document.getElementById('apiKeyDisplay').innerText = result.api_key; 
                 } else {
                     alert('Error generating key');
                 }
@@ -369,13 +363,50 @@ $apiKey = $userData['api_key'] ?? '';
             alert('API Key Copied!');
         }
 
-        // 🔥 Generate Payment Link Logic
-        async function generatePaymentLink() {
+        // 🔥 FIXED: Real Payment Link Generation Logic
+        async function generatePaymentLink(event) {
             const amount = document.getElementById('linkAmount').value;
-            if(!amount) return alert('Please enter amount');
+            if(!amount || amount <= 0) return alert('Please enter a valid amount.');
+            if(!existingApiKey) return alert('Please generate an API key first from the API Keys section.');
 
-            // (Aa tamari api.php no endpoint che, tame tene ahiya call kari shako)
-            alert('Payment link generation logic will go here!');
+            const btn = event.target;
+            const originalText = btn.innerText;
+            btn.innerText = 'Generating...';
+            btn.disabled = true;
+
+            try {
+                // Tamari api.php ne call karyu
+                const res = await fetch('api.php?action=create_order', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ api_key: existingApiKey, amount: amount })
+                });
+                const data = await res.json();
+
+                if(data.success) {
+                    // Link banavyo (tamara domain sathe)
+                    const payLink = `${window.location.origin}/checkout.php?order_id=${data.order_id}`;
+                    
+                    document.getElementById('generatedLinkText').innerText = payLink;
+                    document.getElementById('linkResult').classList.remove('hidden');
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch(e) {
+                alert('Network error. Could not generate link.');
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        // 🔥 Copy Payment Link
+        function copyPaymentLink() {
+            const linkText = document.getElementById('generatedLinkText').innerText;
+            if(linkText) {
+                navigator.clipboard.writeText(linkText);
+                alert('Payment Link Copied!');
+            }
         }
 
         // 🔥 Save Settings Logic
