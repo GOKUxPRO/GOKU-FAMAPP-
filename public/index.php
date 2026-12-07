@@ -1,27 +1,10 @@
 <?php
+// 🔥 FIX: Login Session ne 30 divas sudhi save rakhva mate (Server restart thay to pan logout na thay)
+ini_set('session.gc_maxlifetime', 2592000); // 30 Days
+session_set_cookie_params(2592000, '/', '', false, true);
+
 require_once __DIR__ . '/../src/auth.php';
 $user = current_user();
-
-$settings = [];
-$apiKey = '';
-$existingGmail = '';
-$existingUpi = '';
-$existingMerchant = 'GOKUxFAMAAP';
-
-if ($user) {
-    $uid = $user['uid'];
-    $url = rtrim(FIREBASE_DB_URL, '/') . '/users/' . rawurlencode($uid) . '.json';
-    $ch = curl_init($url);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    $userData = json_decode(curl_exec($ch), true);
-    curl_close($ch);
-    
-    $settings = $userData['settings'] ?? [];
-    $apiKey = $userData['api_key'] ?? ($userData['settings']['api_key'] ?? '');
-    $existingGmail = $settings['gmail'] ?? ($userData['email'] ?? '');
-    $existingUpi = $settings['upi_id'] ?? ($userData['upi_id'] ?? '');
-    $existingMerchant = $settings['merchant_name'] ?? ($userData['merchant_name'] ?? 'GOKUxFAMAAP');
-}
 ?>
 <!doctype html>
 <html lang="en">
@@ -52,8 +35,57 @@ if ($user) {
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="assets/css/style.css">
+
+  <!-- Firebase Config for Google Login -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAjN66-bg3Wg1HgVjrytPcf4_DOZYNeI18",
+      authDomain: "gokuxpro-f5524.web.app",
+      databaseURL: "https://gokuxpro-f5524-default-rtdb.firebaseio.com",
+      projectId: "gokuxpro-f5524",
+      storageBucket: "gokuxpro-f5524.firebasestorage.app",
+      messagingSenderId: "604724860346",
+      appId: "1:604724860346:web:3070a49d08c5b2d2bcf983"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+
+    window.doGoogleLogin = async function() {
+        const btn = document.getElementById('googleLoginBtn');
+        if(btn) btn.innerText = "Connecting...";
+        
+        try {
+            const result = await signInWithPopup(auth, provider);
+            const idToken = await result.user.getIdToken(true);
+            
+            const response = await fetch("/auth.php", {
+                method: "POST", credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ idToken })
+            });
+            const data = await response.json();
+            
+            // 🔥 Login success thay etle direct Dashboard par mokli do
+            if (data.ok) { 
+                window.location.href = "/dashboard.php"; 
+            } 
+            else { 
+                alert("Login failed: " + data.error); 
+                if(btn) btn.innerText = "Continue with Google"; 
+            }
+        } catch (error) {
+            alert("Google Login Error: " + error.message);
+            if(btn) btn.innerText = "Continue with Google";
+        }
+    }
+  </script>
 </head>
-<body data-logged-in="<?= $user ? 'true' : 'false' ?>" data-api-key="<?= htmlspecialchars($apiKey) ?>">
+<body data-logged-in="<?= $user ? 'true' : 'false' ?>">
 
 <div class="bg-glow"></div>
 <div class="bg-glow-2"></div>
@@ -72,9 +104,11 @@ if ($user) {
     
     <div class="nav-actions" style="display: flex; align-items: center; gap: 15px;">
       <?php if ($user): ?>
-        <button onclick="openDashboardModal()" class="btn btn-outline" style="border: none;">Dashboard</button>
-        <button onclick="logout()" class="btn btn-primary" style="background: #ef4444; box-shadow: none;">Logout</button>
+        <!-- 🔥 Login hoy to Dashboard Button dekhay -->
+        <a href="dashboard.php" class="btn btn-primary" style="text-decoration: none;">Go to Dashboard</a>
+        <button onclick="logout()" class="btn btn-outline" style="border: none; color: #ef4444;">Logout</button>
       <?php else: ?>
+        <!-- 🔥 Login na hoy to Sign in ane Get API key dekhay -->
         <button onclick="openLoginModal()" class="btn btn-outline" style="border: none;">Sign in</button>
         <button onclick="openLoginModal()" class="btn btn-primary">Get API key</button>
       <?php endif; ?>
@@ -96,7 +130,7 @@ if ($user) {
     
     <div style="display: flex; gap: 15px; flex-wrap: wrap;">
       <?php if ($user): ?>
-        <button onclick="openDashboardModal()" class="btn btn-primary" style="padding: 16px 32px; font-size: 16px;">Go to Dashboard →</button>
+        <a href="dashboard.php" class="btn btn-primary" style="padding: 16px 32px; font-size: 16px; text-decoration: none;">Go to Dashboard →</a>
       <?php else: ?>
         <button onclick="openLoginModal()" class="btn btn-primary" style="padding: 16px 32px; font-size: 16px;">Start for free →</button>
       <?php endif; ?>
@@ -265,7 +299,7 @@ if ($user) {
     <h2>Ready to automate your payments?</h2>
     <p>Access your dashboard to generate API keys, create payment links, and manage your Gmail connection.</p>
     <?php if ($user): ?>
-      <button onclick="openDashboardModal()" class="btn btn-primary">Go to Dashboard →</button>
+      <a href="dashboard.php" class="btn btn-primary" style="text-decoration: none;">Go to Dashboard →</a>
     <?php else: ?>
       <button onclick="openLoginModal()" class="btn btn-primary">Create Free Account →</button>
     <?php endif; ?>
@@ -304,7 +338,7 @@ if ($user) {
     <div class="foot-col">
       <b>Account</b>
       <?php if ($user): ?>
-        <a href="#" onclick="openDashboardModal()">Dashboard</a>
+        <a href="dashboard.php">Dashboard</a>
         <a href="#" onclick="logout()">Logout</a>
       <?php else: ?>
         <a href="#" onclick="openLoginModal()">Sign in</a>
@@ -343,56 +377,26 @@ if ($user) {
   </div>
 </div>
 
-<!-- 🔥 DASHBOARD MODAL -->
-<?php if ($user): ?>
-<div id="dashboardModal" class="modal-overlay">
-  <div class="modal-content">
-    <button class="modal-close" onclick="closeDashboardModal()">✕</button>
-    <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 5px;">Dashboard</h2>
-    <p style="color: var(--muted); font-size: 14px; margin-bottom: 20px;">Manage your connection, API keys, and payment links.</p>
-
-    <form id="connectForm">
-      <label class="modal-label">Gmail ID</label>
-      <input type="email" id="gmail" class="modal-input" value="<?= htmlspecialchars($existingGmail) ?>" placeholder="name@gmail.com" required>
-
-      <label class="modal-label">Gmail App Password (16 chars)</label>
-      <input type="password" id="app_password" class="modal-input" placeholder="Leave blank to keep current">
-
-      <label class="modal-label">FamPay UPI ID</label>
-      <input type="text" id="upi_id" class="modal-input" value="<?= htmlspecialchars($existingUpi) ?>" placeholder="name@fam" required>
-
-      <label class="modal-label">Merchant Name</label>
-      <input type="text" id="merchant_name" class="modal-input" value="<?= htmlspecialchars($existingMerchant) ?>" placeholder="Your Brand Name" required>
-
-      <button type="submit" id="saveBtn" class="modal-btn">Save Settings</button>
-      <div id="statusMsg" style="text-align: center; font-size: 13px; margin-top: 12px; font-weight: 600;"></div>
-    </form>
-
-    <hr style="border: none; border-top: 1px solid var(--border); margin: 25px 0;">
-
-    <label class="modal-label">Your API Key</label>
-    <div class="api-key-box" id="apiKeyContainer"><?= $apiKey ? htmlspecialchars($apiKey) : 'Not generated yet' ?></div>
-    <button type="button" id="genKeyBtn" class="modal-btn" style="background: #10b981; margin-bottom: 10px;"><?= $apiKey ? 'Generate New Key' : 'Generate API Key' ?></button>
-    <button type="button" onclick="copyKey()" class="modal-btn" style="background: #f1f5f9; color: var(--text); border: 1px solid var(--border);">Copy API Key</button>
-
-    <hr style="border: none; border-top: 1px solid var(--border); margin: 25px 0;">
-
-    <label class="modal-label">Create Payment Link</label>
-    <div style="display: flex; gap: 10px;">
-      <input type="number" id="linkAmount" class="modal-input" style="margin-bottom: 0;" placeholder="Amount (₹)" min="1" step="1">
-      <button type="button" id="genLinkBtn" class="modal-btn" style="background: #10b981; width: auto; padding: 0 20px;">Gen</button>
-    </div>
-    <div id="linkResult" style="background: #ecfdf5; border: 1px solid #10b981; padding: 10px; border-radius: 8px; margin-top: 10px; display: none;">
-      <span id="generatedLink" style="color: #047857; font-family: monospace; font-size: 12px; word-break: break-all; display: block; margin-bottom: 8px;"></span>
-      <button type="button" class="modal-btn" style="padding: 8px; font-size: 12px; background: #10b981;" onclick="copyPaymentLink()">Copy Payment Link</button>
-    </div>
-  </div>
-</div>
-<?php endif; ?>
-
 <div id="toast" style="visibility: hidden; min-width: 250px; background: #10b981; color: #fff; text-align: center; border-radius: 8px; padding: 12px; position: fixed; z-index: 10000; left: 50%; bottom: 30px; font-size: 14px; font-weight: 600; transform: translateX(-50%); opacity: 0; transition: all 0.3s;">Copied!</div>
 
 <script type="module" src="assets/js/main.js"></script>
+
+<script>
+    function openLoginModal() { document.getElementById('loginModal').classList.add('active'); }
+    function closeLoginModal() { document.getElementById('loginModal').classList.remove('active'); }
+    function logout() {
+        fetch('/logout.php', { method: 'POST' }).then(() => window.location.href = '/');
+    }
+    const animObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            animObserver.unobserve(entry.target);
+          }
+        });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    document.querySelectorAll('.anim-fade-up, .anim-fade-in, .anim-slide-left, .anim-slide-right, .anim-stagger, .reveal').forEach(el => animObserver.observe(el));
+</script>
 
 </body>
 </html>
