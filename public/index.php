@@ -30,6 +30,20 @@ if ($user) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FamGateway — Automated UPI Payment Verification</title>
   
+  <!-- 🔥 Open Graph / Facebook -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://goku-famapp-production.up.railway.app/">
+  <meta property="og:title" content="FamGateway — Automated UPI Payment Verification">
+  <meta property="og:description" content="FamGateway reads your FamApp payment emails via IMAP, extracts the UTR, stores everything securely, and triggers webhooks automatically.">
+  <meta property="og:image" content="https://goku-famapp-production.up.railway.app/assets/images/logo.png">
+
+  <!-- 🔥 Twitter -->
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:url" content="https://goku-famapp-production.up.railway.app/">
+  <meta property="twitter:title" content="FamGateway — Automated UPI Payment Verification">
+  <meta property="twitter:description" content="Automate your UPI payments verification with FamGateway.">
+  <meta property="twitter:image" content="https://goku-famapp-production.up.railway.app/assets/images/logo.png">
+
   <!-- 🔥 Fix for Reveal Animations (Blank Screen issue) -->
   <script>document.documentElement.classList.add('js-enabled');</script>
 
@@ -269,7 +283,7 @@ if ($user) {
       </a>
       <p>Automated UPI payment verification for developers. Reads FamApp emails, verifies UTRs, fires webhooks.</p>
       
-      <!-- 🔥 SOCIAL LINKS ADDED HERE -->
+      <!-- 🔥 SOCIAL LINKS -->
       <div class="social-links">
         <a href="https://instagram.com/wtfmeet12" target="_blank" title="Instagram">
           <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
