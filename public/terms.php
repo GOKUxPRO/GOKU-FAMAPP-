@@ -4,6 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Terms of Service - FamGateway</title>
+  
+  <!-- 🔥 Open Graph / Facebook -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://goku-famapp-production.up.railway.app/terms.php">
+  <meta property="og:title" content="Terms of Service - FamGateway">
+  <meta property="og:description" content="Terms of Service for FamGateway automated UPI verification.">
+  <meta property="og:image" content="https://goku-famapp-production.up.railway.app/assets/images/logo.png">
+
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
   <style>
