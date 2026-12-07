@@ -4,6 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy Policy - FamGateway</title>
+  
+  <!-- 🔥 Open Graph / Facebook -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://goku-famapp-production.up.railway.app/privacy.php">
+  <meta property="og:title" content="Privacy Policy - FamGateway">
+  <meta property="og:description" content="Privacy Policy for FamGateway. Learn how we secure your Gmail App Passwords.">
+  <meta property="og:image" content="https://goku-famapp-production.up.railway.app/assets/images/logo.png">
+
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
   <style>
@@ -58,7 +66,7 @@
     <p>You can delete your account and all associated data at any time from the dashboard. Once deleted, your Gmail credentials and order history are permanently erased from our database.</p>
 
     <h2>6. Contact Us</h2>
-    <p>If you have questions about this Privacy Policy, contact us via Telegram at <a href="https://t.me/HOWTOUSE69" target="_blank">@HOWTOUSE69</a>.</p>
+    <p>If you have questions about this Privacy Policy, contact us via Telegram at <a href="https://t.me/+0g_P9fTed-UxZmQ9" target="_blank">@HOWTOUSE69</a>.</p>
   </div>
 </body>
 </html>
