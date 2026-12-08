@@ -42,6 +42,14 @@ uasort($userOrders, function($a, $b) {
 });
 
 $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
+
+// 🔥 API Key Masking Logic (Exact Match)
+$maskedKey = 'Not generated yet';
+if (!empty($userApiKey)) {
+    $prefix = substr($userApiKey, 0, 4); // gk_ or fam_
+    $suffix = substr($userApiKey, -4);
+    $maskedKey = $prefix . '••••••••••••••••••••••••••••••••' . $suffix;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -65,7 +73,7 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
 </head>
 <body class="flex h-screen overflow-hidden text-slate-800">
 
-    <!-- 🔥 DESKTOP SIDEBAR -->
+    <!-- 🔥 DESKTOP SIDEBAR (Exact List) -->
     <aside class="w-64 bg-[#0f172a] text-slate-300 flex-col h-full hidden lg:flex shrink-0">
         <div class="p-6 flex items-center border-b border-slate-800">
             <img src="assets/images/logo.png" alt="FamGateway" class="h-8 object-contain">
@@ -103,13 +111,6 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
                 Multi-Accounts
             </a>
-            <a href="#" onclick="switchView('addons', this)" class="sidebar-link flex items-center justify-between px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
-                <div class="flex items-center gap-3">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
-                    Addons
-                </div>
-                <span class="bg-[#8b5cf6] text-white text-[9px] font-bold px-1.5 py-0.5 rounded">PRO</span>
-            </a>
             <a href="#" onclick="switchView('services', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path></svg>
                 My Services
@@ -117,10 +118,6 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
             <a href="#" onclick="switchView('invoices', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                 Invoices
-            </a>
-            <a href="#" onclick="switchView('profile', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-                Profile
             </a>
             <a href="#" onclick="switchView('support', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
@@ -219,11 +216,6 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                             <h3 class="font-bold text-base md:text-lg text-slate-800 flex items-center gap-2"><svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg> Activity — Last 7 Days</h3>
                             <p class="text-xs text-slate-500 mt-1">API requests and revenue over time</p>
                         </div>
-                        <div class="flex gap-2 bg-slate-100 p-1 rounded-lg">
-                            <button class="bg-white shadow-sm px-3 py-1 rounded text-xs font-bold text-blue-600">7D</button>
-                            <button class="px-3 py-1 rounded text-xs font-bold text-slate-500 hover:text-slate-700">15D</button>
-                            <button class="px-3 py-1 rounded text-xs font-bold text-slate-500 hover:text-slate-700">30D</button>
-                        </div>
                     </div>
                     <div class="h-48 w-full border-b border-l border-slate-200 relative flex items-end">
                         <div class="absolute top-1/2 left-0 w-full border-t border-dashed border-blue-400"></div>
@@ -288,19 +280,14 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                     <p class="text-sm text-slate-500">View and manage all your payments.</p>
                 </div>
 
-                <!-- Top Cards -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
                     <div class="bg-white p-5 rounded-2xl border shadow-sm lg:col-span-2 flex flex-col justify-between">
                         <div class="flex justify-between items-start">
                             <div>
-                                <p class="text-xs font-bold text-slate-500 tracking-wider flex items-center gap-1">Collected Amount (All Time) <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></p>
+                                <p class="text-xs font-bold text-slate-500 tracking-wider flex items-center gap-1">Collected Amount (All Time)</p>
                                 <h3 class="text-3xl font-extrabold text-emerald-500 mt-2">₹<?= number_format($totalRevenue, 2) ?></h3>
                                 <p class="text-xs text-slate-500 mt-1">from <?= $successful ?> captured payments</p>
                             </div>
-                        </div>
-                        <div class="bg-blue-50 text-blue-700 text-xs p-2 rounded-lg mt-4 flex items-center gap-2 border border-blue-100">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                            100% of payments are settled instantly to your bank account with 0% fee.
                         </div>
                     </div>
                     <div class="bg-white p-5 rounded-2xl border shadow-sm flex items-center justify-between">
@@ -312,33 +299,11 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                     </div>
                 </div>
 
-                <!-- Status Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                    <div class="bg-white p-4 rounded-xl border shadow-sm">
-                        <p class="text-[11px] font-bold text-slate-500 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-yellow-400"></span> Pending</p>
-                        <h3 class="text-2xl font-bold mt-1"><?= $pending ?></h3>
-                        <p class="text-[10px] text-slate-400 mt-1">Awaiting customer payment</p>
-                    </div>
-                    <div class="bg-white p-4 rounded-xl border shadow-sm">
-                        <p class="text-[11px] font-bold text-slate-500 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-400"></span> Expired</p>
-                        <h3 class="text-2xl font-bold mt-1"><?= $expired ?></h3>
-                        <p class="text-[10px] text-slate-400 mt-1">Payment link timed out</p>
-                    </div>
-                    <div class="bg-white p-4 rounded-xl border shadow-sm">
-                        <p class="text-[11px] font-bold text-slate-500 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-400"></span> Failed</p>
-                        <h3 class="text-2xl font-bold mt-1">0</h3>
-                        <p class="text-[10px] text-slate-400 mt-1">Transaction declined</p>
-                    </div>
-                </div>
-
-                <!-- Table Area -->
                 <div class="bg-white rounded-2xl border shadow-sm overflow-hidden mb-6">
                     <div class="p-4 border-b flex gap-4 text-sm font-semibold text-slate-500 overflow-x-auto no-scrollbar">
                         <button class="text-blue-600 border-b-2 border-blue-600 pb-2 whitespace-nowrap">All</button>
-                        <button class="hover:text-slate-800 pb-2 whitespace-nowrap">Created</button>
                         <button class="hover:text-slate-800 pb-2 whitespace-nowrap">Captured</button>
                         <button class="hover:text-slate-800 pb-2 whitespace-nowrap">Expired</button>
-                        <button class="hover:text-slate-800 pb-2 whitespace-nowrap">Failed</button>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse whitespace-nowrap">
@@ -353,15 +318,7 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                             </thead>
                             <tbody>
                                 <?php if (empty($userOrders)): ?>
-                                    <tr>
-                                        <td colspan="5" class="p-12 text-center text-slate-400">
-                                            <div class="flex flex-col items-center justify-center">
-                                                <div class="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mb-3"><svg class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg></div>
-                                                <p class="font-bold text-slate-600 text-sm">No transactions found</p>
-                                                <p class="text-xs mt-1">No payments match your current search and filters.</p>
-                                            </div>
-                                        </td>
-                                    </tr>
+                                    <tr><td colspan="5" class="p-12 text-center text-slate-400">No transactions found</td></tr>
                                 <?php else: ?>
                                     <?php foreach ($userOrders as $oid => $o): ?>
                                         <tr class="border-b hover:bg-slate-50 transition text-sm">
@@ -390,27 +347,20 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                 </div>
 
                 <div class="bg-white rounded-2xl border shadow-sm mb-6 p-5 md:p-6">
-                    <h3 class="font-bold text-sm text-slate-800 mb-1 flex items-center gap-2"><svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg> Generate Payment Link</h3>
+                    <h3 class="font-bold text-sm text-slate-800 mb-1 flex items-center gap-2">Generate Payment Link</h3>
                     <p class="text-xs text-slate-500 mb-4">Create an instant checkout link with auto-generated ID to share with your customers.</p>
                     
                     <div class="flex flex-col md:flex-row gap-3 items-end">
                         <div class="w-full md:w-1/4">
                             <div class="relative">
                                 <span class="absolute left-3 top-2 text-slate-500 font-bold">₹</span>
-                                <input type="number" id="linkAmount" placeholder="Amount (e.g. 4)" class="w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none focus:border-blue-500 font-medium">
+                                <input type="number" id="linkAmount" placeholder="Amount" class="w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none focus:border-blue-500 font-medium">
                             </div>
                         </div>
-                        <div class="w-full md:w-1/3">
-                            <input type="text" placeholder="Customer Name (Optional)" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 font-medium">
-                        </div>
-                        <div class="w-full md:w-1/4">
-                            <select class="w-full border rounded-lg px-3 py-2 text-sm outline-none font-medium bg-white"><option>1 Day</option><option>10 Mins</option><option>30 Mins</option></select>
-                        </div>
                         <button onclick="generateLink()" class="w-full md:w-auto bg-[#2563eb] text-white px-6 py-2 rounded-lg font-bold text-sm shadow-md hover:bg-blue-700 flex items-center justify-center gap-2 transition shrink-0">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg> Generate
+                            Generate
                         </button>
                     </div>
-                    <!-- Link Result Box -->
                     <div id="linkResultBox" class="hidden mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg flex flex-col sm:flex-row justify-between items-center gap-3">
                         <p class="text-xs font-bold text-blue-800 break-all" id="generatedLinkText"></p>
                         <button onclick="copyGeneratedLink()" class="bg-blue-600 text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 shrink-0">Copy Link</button>
@@ -418,7 +368,7 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                 </div>
 
                 <div class="bg-white rounded-2xl border shadow-sm p-5 md:p-6">
-                    <h3 class="font-bold text-sm text-slate-800 mb-1 flex items-center gap-2"><svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg> My Payment Links</h3>
+                    <h3 class="font-bold text-sm text-slate-800 mb-1 flex items-center gap-2">My Payment Links</h3>
                     <p class="text-xs text-slate-500 mb-4">Manage your active and expired payment links.</p>
                     
                     <div class="overflow-x-auto border rounded-lg">
@@ -434,19 +384,11 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                             </thead>
                             <tbody>
                                 <?php if(empty($userOrders)): ?>
-                                    <tr>
-                                        <td colspan="5" class="p-8 text-center text-slate-400">
-                                            <p class="text-sm font-semibold text-slate-600">No payment links generated yet</p>
-                                            <p class="text-xs mt-1">Create your custom payment link above to get started</p>
-                                        </td>
-                                    </tr>
+                                    <tr><td colspan="5" class="p-8 text-center text-slate-400">No payment links generated yet</td></tr>
                                 <?php else: ?>
                                     <?php foreach($userOrders as $oid => $o): ?>
                                     <tr class="border-b text-sm hover:bg-slate-50">
-                                        <td class="p-3">
-                                            <span class="font-mono text-slate-800 font-medium"><?= htmlspecialchars($oid) ?></span>
-                                            <span class="block text-[10px] text-slate-400">/pay/<?= htmlspecialchars($oid) ?></span>
-                                        </td>
+                                        <td class="p-3"><span class="font-mono text-slate-800 font-medium"><?= htmlspecialchars($oid) ?></span></td>
                                         <td class="p-3 font-bold text-slate-800">₹<?= number_format((float)($o['amount'] ?? 0), 2) ?></td>
                                         <td class="p-3">
                                             <?php $st = $o['status'] ?? 'pending'; $bg = $st === 'paid' ? 'bg-emerald-100 text-emerald-700' : ($st === 'expired' ? 'bg-slate-100 text-slate-700' : 'bg-yellow-100 text-yellow-700'); ?>
@@ -454,7 +396,7 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                                         </td>
                                         <td class="p-3 text-slate-500 text-xs"><?= date('M d, Y h:i A', $o['created_at'] ?? time()) ?></td>
                                         <td class="p-3">
-                                            <button onclick="navigator.clipboard.writeText('<?= 'https://'.$_SERVER['HTTP_HOST'].'/checkout.php?order_id='.$oid ?>'); showToast('Link Copied!')" class="text-blue-600 hover:bg-blue-50 p-1.5 rounded transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg></button>
+                                            <button onclick="navigator.clipboard.writeText('<?= 'https://'.$_SERVER['HTTP_HOST'].'/checkout.php?order_id='.$oid ?>'); showToast('Link Copied!')" class="text-blue-600 hover:bg-blue-50 p-1.5 rounded transition">Copy</button>
                                         </td>
                                     </tr>
                                     <?php endforeach; ?>
@@ -472,26 +414,22 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                         <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">API Keys</h1>
                         <p class="text-sm text-slate-500">Manage secret API credentials for your backend integrations.</p>
                     </div>
-                    <button class="border bg-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm flex items-center gap-2 hover:bg-slate-50 transition">
-                        API Documentation
-                    </button>
                 </div>
 
+                <?php if (!$isImapConnected): ?>
                 <div class="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex items-start gap-3">
                     <svg class="w-5 h-5 text-red-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                     <div>
                         <p class="text-sm font-bold text-red-800">Action Required: You must connect your FamPay Gmail App Password before you can view or use your API keys.</p>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <div class="bg-white rounded-2xl border shadow-sm mb-6 p-5 md:p-6">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
                         <div class="flex items-center gap-2">
                             <h3 class="font-bold text-lg text-slate-800">Default Key</h3>
                             <span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active</span>
-                        </div>
-                        <div class="text-xs text-slate-500">
-                            Created <?= date('M d, Y') ?>
                         </div>
                     </div>
                     
@@ -502,40 +440,12 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                     </div>
 
                     <div class="bg-slate-50 border rounded-lg p-3 flex items-center justify-between">
+                        <!-- 🔥 MASKED KEY LOGIC -->
                         <span class="font-mono text-sm text-slate-600 tracking-widest" id="apiKeyDisplay" data-key="<?= htmlspecialchars($userApiKey) ?>">
-                            <?= $userApiKey ? 'fam_••••••••••••••••••••••••••••••••' . substr($userApiKey, -4) : 'Not generated yet' ?>
+                            <?= $maskedKey ?>
                         </span>
                         <span class="bg-slate-200 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">Server Secret</span>
                     </div>
-                </div>
-            </div>
-
-            <!-- 🔥 VIEW: WEBHOOKS -->
-            <div id="view-webhooks" class="hidden">
-                <div class="mb-6">
-                    <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Webhooks</h1>
-                    <p class="text-sm text-slate-500">Receive real-time HTTP POST notifications whenever customer payments succeed.</p>
-                </div>
-
-                <div class="flex gap-4 border-b mb-6 text-sm font-semibold text-slate-500">
-                    <button class="text-blue-600 border-b-2 border-blue-600 pb-2 flex items-center gap-2">Endpoints <span class="bg-slate-100 text-slate-500 px-2 rounded-full text-xs">0</span></button>
-                    <button class="hover:text-slate-800 pb-2 flex items-center gap-2">Delivery Logs <span class="bg-slate-100 text-slate-500 px-2 rounded-full text-xs">0</span></button>
-                </div>
-
-                <div class="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex items-start gap-3">
-                    <svg class="w-5 h-5 text-red-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                    <div>
-                        <p class="text-sm font-bold text-red-800">Action Required: You must connect your FamPay Gmail App Password before you can configure webhooks.</p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-2xl border shadow-sm p-12 text-center text-slate-400">
-                    <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <svg class="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
-                    </div>
-                    <p class="font-bold text-slate-700">No webhook endpoints configured</p>
-                    <p class="text-xs mt-1 max-w-sm mx-auto">Add your destination URL (e.g., your backend API, Telegram bot, or billing service) to receive instant notifications when customer payments succeed.</p>
-                    <button class="mt-4 bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700 transition">Add Your First Endpoint</button>
                 </div>
             </div>
 
@@ -544,11 +454,6 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                 <div class="mb-6">
                     <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Integrations</h1>
                     <p class="text-sm text-slate-500">Connect your FamPay Gmail to automate real-time UPI payment verification.</p>
-                </div>
-
-                <div class="flex gap-4 border-b mb-6 text-sm font-semibold text-slate-500">
-                    <button class="text-blue-600 border-b-2 border-blue-600 pb-2">Gmail & FamPay</button>
-                    <button class="hover:text-slate-800 pb-2">Setup Instructions</button>
                 </div>
 
                 <div class="bg-white rounded-2xl border shadow-sm p-5 md:p-8 max-w-3xl">
@@ -571,13 +476,10 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                         <div class="mb-4">
                             <label class="block text-xs font-bold text-slate-700 mb-1">FamPay UPI ID</label>
                             <input type="text" id="upi_id" required value="<?= htmlspecialchars($existingUpi) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="username@fam">
-                            <p class="text-[10px] text-slate-400 mt-1 text-right">Must end with @fam or @yes.fam</p>
                         </div>
 
                         <div class="mb-4">
-                            <div class="flex justify-between items-center mb-1">
-                                <label class="block text-xs font-bold text-slate-700">Google App Password (16-digit)</label>
-                            </div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Google App Password (16-digit)</label>
                             <input type="password" id="app_password" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="xxxx xxxx xxxx xxxx">
                         </div>
                         
@@ -592,40 +494,18 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: MULTI-ACCOUNTS (Placeholders for missing tabs) -->
-            <div id="view-multi-accounts" class="hidden">
-                <h1 class="text-xl font-bold mb-4">Multi-Accounts</h1>
-                <div class="bg-white p-6 rounded-xl border">Manage multiple accounts here (Coming soon).</div>
-            </div>
-            <div id="view-addons" class="hidden"><h1 class="text-xl font-bold mb-4">Addons</h1><div class="bg-white p-6 rounded-xl border">Addons (Coming soon).</div></div>
-            <div id="view-services" class="hidden"><h1 class="text-xl font-bold mb-4">My Services</h1><div class="bg-white p-6 rounded-xl border">Services (Coming soon).</div></div>
-            <div id="view-invoices" class="hidden"><h1 class="text-xl font-bold mb-4">Invoices</h1><div class="bg-white p-6 rounded-xl border">Invoices (Coming soon).</div></div>
-            <div id="view-support" class="hidden"><h1 class="text-xl font-bold mb-4">Support</h1><div class="bg-white p-6 rounded-xl border">Support (Coming soon).</div></div>
-            <div id="view-documentation" class="hidden"><h1 class="text-xl font-bold mb-4">Documentation</h1><div class="bg-white p-6 rounded-xl border">Docs (Coming soon).</div></div>
-            <div id="view-status" class="hidden"><h1 class="text-xl font-bold mb-4">System Status</h1><div class="bg-white p-6 rounded-xl border">All systems operational.</div></div>
-
-            <!-- 🔥 VIEW: PROFILE -->
-            <div id="view-profile" class="hidden">
-                <div class="mb-6">
-                    <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Profile Settings</h1>
-                    <p class="text-sm text-slate-500">Manage your account details.</p>
-                </div>
-                <div class="bg-white rounded-2xl border shadow-sm p-6 max-w-2xl">
-                    <div class="flex items-center gap-4 mb-6 border-b pb-6">
-                        <img src="<?= htmlspecialchars($user['picture'] ?? 'https://ui-avatars.com/api/?name=User') ?>" class="w-16 h-16 rounded-full border object-cover">
-                        <div>
-                            <h2 class="text-lg font-bold text-slate-800"><?= htmlspecialchars($user['name'] ?? 'User') ?></h2>
-                            <p class="text-sm text-slate-500"><?= htmlspecialchars($user['email'] ?? '') ?></p>
-                            <span class="inline-block mt-2 bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded">MID: <?= $merchantId ?></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+            <!-- Placeholder Views for Sidebar Menu -->
+            <div id="view-multi-accounts" class="hidden"><h1 class="text-xl font-bold mb-4">Multi-Accounts</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
+            <div id="view-services" class="hidden"><h1 class="text-xl font-bold mb-4">My Services</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
+            <div id="view-invoices" class="hidden"><h1 class="text-xl font-bold mb-4">Invoices</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
+            <div id="view-support" class="hidden"><h1 class="text-xl font-bold mb-4">Support</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
+            <div id="view-documentation" class="hidden"><h1 class="text-xl font-bold mb-4">Documentation</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
+            <div id="view-status" class="hidden"><h1 class="text-xl font-bold mb-4">System Status</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">All systems operational.</div></div>
+            <div id="view-webhooks" class="hidden"><h1 class="text-xl font-bold mb-4">Webhooks</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">No webhooks configured.</div></div>
         </div>
     </main>
 
-    <!-- 🔥 MOBILE DRAWER -->
+    <!-- 🔥 MOBILE DRAWER (Exact List) -->
     <div id="drawer-overlay" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 lg:hidden" onclick="toggleMobileDrawer()"></div>
     <aside id="mobile-drawer" class="fixed inset-y-0 right-0 w-64 bg-[#0f172a] text-slate-300 flex flex-col h-full z-50 transform translate-x-full lg:hidden shadow-2xl">
         <div class="p-6 flex justify-between items-center border-b border-slate-800">
@@ -639,9 +519,15 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
             <a href="#" onclick="switchView('payment-links', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Payment Links</a>
             <a href="#" onclick="switchView('api-keys', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">API Keys</a>
             <a href="#" onclick="switchView('webhooks', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Webhooks</a>
+            
             <p class="text-[10px] font-bold text-slate-500 mt-6 mb-2 px-3 tracking-wider uppercase">SETTINGS</p>
             <a href="#" onclick="switchView('integrations', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Integrations</a>
-            <a href="#" onclick="switchView('profile', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Profile</a>
+            <a href="#" onclick="switchView('multi-accounts', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Multi-Accounts</a>
+            <a href="#" onclick="switchView('services', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">My Services</a>
+            <a href="#" onclick="switchView('invoices', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Invoices</a>
+            <a href="#" onclick="switchView('support', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Support Tickets</a>
+            <a href="#" onclick="switchView('documentation', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Documentation</a>
+            <a href="#" onclick="switchView('status', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">System Status</a>
         </nav>
         <div class="p-4 border-t border-slate-800">
             <button onclick="logout()" class="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-800 hover:bg-red-500 hover:text-white text-red-400 rounded-lg transition font-semibold text-sm">Logout</button>
@@ -688,8 +574,8 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
 
     <script>
         const USER_API_KEY = <?= json_encode($userApiKey) ?>;
+        const MASKED_API_KEY = <?= json_encode($maskedKey) ?>;
 
-        // Drawer
         function toggleMobileDrawer() {
             const drawer = document.getElementById('mobile-drawer');
             const overlay = document.getElementById('drawer-overlay');
@@ -724,14 +610,14 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
             setTimeout(() => { toast.classList.remove('opacity-100'); toast.classList.add('opacity-0', 'pointer-events-none'); }, 3000);
         }
 
-        const views = ['dashboard', 'transactions', 'payment-links', 'api-keys', 'webhooks', 'integrations', 'multi-accounts', 'addons', 'services', 'invoices', 'profile', 'support', 'documentation', 'status'];
+        const views = ['dashboard', 'transactions', 'payment-links', 'api-keys', 'webhooks', 'integrations', 'multi-accounts', 'services', 'invoices', 'profile', 'support', 'documentation', 'status'];
         
         function switchView(viewName, btnElement = null) {
             views.forEach(v => { const el = document.getElementById('view-' + v); if(el) el.classList.add('hidden'); });
             const targetView = document.getElementById('view-' + viewName);
             if(targetView) targetView.classList.remove('hidden');
             
-            const titles = { 'dashboard': 'Dashboard', 'transactions': 'Transactions', 'payment-links': 'Payment Links', 'api-keys': 'API Keys', 'webhooks': 'Webhooks', 'integrations': 'Integrations', 'multi-accounts': 'Multi-Accounts', 'addons': 'Addons', 'services': 'My Services', 'invoices': 'Invoices', 'profile': 'Profile', 'support': 'Support Tickets', 'documentation': 'Documentation', 'status': 'System Status' };
+            const titles = { 'dashboard': 'Dashboard', 'transactions': 'Transactions', 'payment-links': 'Payment Links', 'api-keys': 'API Keys', 'webhooks': 'Webhooks', 'integrations': 'Integrations', 'multi-accounts': 'Multi-Accounts', 'services': 'My Services', 'invoices': 'Invoices', 'profile': 'Profile', 'support': 'Support Tickets', 'documentation': 'Documentation', 'status': 'System Status' };
             document.getElementById('pageTitle').innerText = titles[viewName] || 'Dashboard';
 
             document.querySelectorAll('.sidebar-link').forEach(el => {
@@ -746,7 +632,6 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
 
         function logout() { fetch('/logout.php', { method: 'POST' }).then(() => window.location.href = '/'); }
 
-        // API Key Logic
         function openApiModal() { document.getElementById('apiModal').classList.remove('hidden'); document.getElementById('apiModal').classList.add('flex'); }
         function closeApiModal() { document.getElementById('apiModal').classList.add('hidden'); document.getElementById('apiModal').classList.remove('flex'); }
 
@@ -778,14 +663,13 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
 
         function toggleApiKey() {
             const el = document.getElementById('apiKeyDisplay');
-            const realKey = el.getAttribute('data-key');
-            if(!realKey) return showToast('Generate an API key first', 'error');
+            if(!USER_API_KEY) return showToast('Generate an API key first', 'error');
             
             if(el.innerText.includes('••••')) {
-                el.innerText = realKey;
+                el.innerText = USER_API_KEY;
                 el.classList.add('bg-yellow-100');
             } else {
-                el.innerText = 'fam_••••••••••••••••••••••••••••••••' + realKey.slice(-4);
+                el.innerText = MASKED_API_KEY;
                 el.classList.remove('bg-yellow-100');
             }
         }
@@ -800,7 +684,6 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
             } catch(e) { showToast('Network error', 'error'); }
         }
 
-        // Save Integration
         async function saveIntegration(e) {
             e.preventDefault();
             const btn = document.getElementById('saveIntBtn');
@@ -818,7 +701,6 @@ $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
             } catch(e) { showToast('Network error', 'error'); } finally { btn.innerText = 'Verify & Connect'; btn.disabled = false; }
         }
 
-        // Generate Link
         async function generateLink() {
             const amount = document.getElementById('linkAmount').value;
             if(!amount || amount <= 0) return showToast('Please enter a valid amount', 'error');
