@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__ . '/../src/auth.php';
-
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -15,38 +14,35 @@ $idToken = $data['idToken'] ?? '';
 try {
     $claims = verify_firebase_id_token($idToken);
 
-    $uid     = $claims['sub'];
-    $email   = $claims['email']     ?? null;
-    $name    = $claims['name']      ?? null;
-    $picture = $claims['picture']   ?? null;
-
     $user = [
-        'uid'       => $uid,
-        'email'     => $email,
-        'name'      => $name,
-        'picture'   => $picture,
+        'uid'       => $claims['sub'],
+        'email'     => $claims['email'] ?? null,
+        'name'      => $claims['name'] ?? null,
+        'picture'   => $claims['picture'] ?? null,
         'lastLogin' => time(),
     ];
 
-    // RTDB માં PATCH કરો (બાકી ડેટા ન બગડે)
-    $url = rtrim(FIREBASE_DB_URL, '/') . '/users/' . rawurlencode($uid) . '.json';
-    $ch  = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_CUSTOMREQUEST  => 'PATCH',
-        CURLOPT_POSTFIELDS     => json_encode($user),
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-        CURLOPT_TIMEOUT        => 10,
-    ]);
-    curl_exec($ch);
-    curl_close($ch);
+    // Firebase ma User data save karo
+    if (defined('FIREBASE_DB_URL')) {
+        $url = rtrim(FIREBASE_DB_URL, '/') . '/users/' . rawurlencode($claims['sub']) . '.json';
+        $ch  = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_CUSTOMREQUEST  => 'PATCH',
+            CURLOPT_POSTFIELDS     => json_encode($user),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+        ]);
+        curl_exec($ch);
+        curl_close($ch);
+    }
 
+    // 🔥 FIX: Session Start karo ane User save karo
     start_session();
-    session_regenerate_id(true); // session fixation થી બચવા
+    session_regenerate_id(true); 
     $_SESSION['user'] = $user;
 
     echo json_encode(['ok' => true, 'user' => $user]);
 } catch (Throwable $e) {
     http_response_code(401);
-    echo json_encode(['error' => $e->getMessage()]);
+    echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
 }
