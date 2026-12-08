@@ -54,8 +54,8 @@ if (!empty($userApiKey)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - FamGateway</title>
     
-    <!-- 🔥 FAVICON SET TO G.PNG -->
-    <link rel="icon" type="image/png" href="G.png">
+    <!-- 🔥 FAVICON (G.png) -->
+    <link rel="icon" type="image/png" href="assets/images/G.png?v=2">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -73,9 +73,10 @@ if (!empty($userApiKey)) {
 </head>
 <body class="flex h-screen overflow-hidden text-slate-800">
 
+    <!-- Desktop Sidebar -->
     <aside class="w-64 bg-[#0f172a] text-slate-300 flex-col h-full hidden lg:flex shrink-0">
         <div class="p-6 flex items-center border-b border-slate-800">
-            <img src="assets/images/logo.png" alt="FamGateway" class="h-8 object-contain">
+            <img src="assets/images/G.png" alt="FamGateway" class="h-8 object-contain">
         </div>
         
         <nav class="flex-1 px-3 space-y-1 overflow-y-auto py-4 no-scrollbar">
@@ -118,6 +119,10 @@ if (!empty($userApiKey)) {
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                 Invoices
             </button>
+            <button onclick="switchView('profile', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                Profile
+            </button>
             <button onclick="switchView('support', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                 Support Tickets
@@ -139,6 +144,7 @@ if (!empty($userApiKey)) {
         </div>
     </aside>
 
+    <!-- Main Content -->
     <main class="flex-1 h-full overflow-y-auto relative flex flex-col min-w-0">
         
         <header class="bg-white border-b px-4 md:px-8 py-4 flex justify-between items-center sticky top-0 z-30">
@@ -156,6 +162,7 @@ if (!empty($userApiKey)) {
         </header>
 
         <div class="p-4 md:p-8 flex-1">
+            
             <!-- VIEW: DASHBOARD -->
             <div id="view-dashboard">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
@@ -486,7 +493,7 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
-            <!-- Placeholder Views -->
+            <!-- Placeholder Views (Rest of sidebar tabs) -->
             <div id="view-multi-accounts" class="hidden"><h1 class="text-xl font-bold mb-4">Multi-Accounts</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
             <div id="view-services" class="hidden"><h1 class="text-xl font-bold mb-4">My Services</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
             <div id="view-invoices" class="hidden"><h1 class="text-xl font-bold mb-4">Invoices</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
@@ -494,6 +501,7 @@ if (!empty($userApiKey)) {
             <div id="view-documentation" class="hidden"><h1 class="text-xl font-bold mb-4">Documentation</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
             <div id="view-status" class="hidden"><h1 class="text-xl font-bold mb-4">System Status</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">All systems operational.</div></div>
             <div id="view-webhooks" class="hidden"><h1 class="text-xl font-bold mb-4">Webhooks</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">No webhooks configured.</div></div>
+            <div id="view-profile" class="hidden"><h1 class="text-xl font-bold mb-4">Profile</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Profile Settings.</div></div>
         </div>
     </main>
 
@@ -501,7 +509,7 @@ if (!empty($userApiKey)) {
     <div id="drawer-overlay" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 lg:hidden" onclick="toggleMobileDrawer()"></div>
     <aside id="mobile-drawer" class="fixed inset-y-0 right-0 w-64 bg-[#0f172a] text-slate-300 flex flex-col h-full z-50 transform translate-x-full lg:hidden shadow-2xl">
         <div class="p-6 flex justify-between items-center border-b border-slate-800">
-            <img src="assets/images/logo.png" alt="FamGateway" class="h-8 object-contain">
+            <img src="assets/images/G.png" alt="FamGateway" class="h-8 object-contain">
             <button onclick="toggleMobileDrawer()" class="text-slate-400 hover:text-white"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
         </div>
         <nav class="flex-1 px-3 space-y-1 overflow-y-auto py-4 no-scrollbar">
