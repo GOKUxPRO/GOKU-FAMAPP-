@@ -6,18 +6,22 @@ require_once __DIR__ . '/../db.php';
 $user = require_auth();
 $uid = $user['uid'];
 
-// 🔥 FIX: User ni API Key Firebase ma thi fetch karo
+// 🔥 User ni API Key
 $userApiKey = $database->getReference('users/' . $uid . '/api_key')->getValue() ?: '';
 
-// Fetch stats
+// Fetch all orders
 $ordersData = $database->getReference('orders')->getValue() ?: [];
 $totalRevenue = 0;
 $totalRequests = 0;
 $successful = 0;
 $pending = 0;
 
-foreach ($ordersData as $order) {
+// User na orders ne alag array ma kadho
+$userOrders = [];
+foreach ($ordersData as $oid => $order) {
     if (($order['user_id'] ?? '') === $uid) {
+        $userOrders[$oid] = $order;
+        
         $totalRequests++;
         $status = $order['status'] ?? 'pending';
         if ($status === 'paid') {
@@ -28,6 +32,11 @@ foreach ($ordersData as $order) {
         }
     }
 }
+
+// 🔥 Orders ne date mujab sort karo (Navo order pehla dekhay)
+uasort($userOrders, function($a, $b) {
+    return ($b['created_at'] ?? 0) <=> ($a['created_at'] ?? 0);
+});
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -146,7 +155,7 @@ foreach ($ordersData as $order) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: Transactions -->
+            <!-- 🔥 VIEW: Transactions (LIVE DATA UPDATE) -->
             <div id="view-transactions" class="hidden">
                 <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
                     <table class="w-full text-left border-collapse">
@@ -154,12 +163,46 @@ foreach ($ordersData as $order) {
                             <tr class="bg-slate-50 text-slate-500 text-sm border-b border-slate-200">
                                 <th class="p-4 font-semibold">Order ID</th>
                                 <th class="p-4 font-semibold">Amount</th>
-                                <th class="p-4 font-semibold">UTR</th>
+                                <th class="p-4 font-semibold">UTR / Txn</th>
                                 <th class="p-4 font-semibold">Status</th>
+                                <th class="p-4 font-semibold">Date</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr><td colspan="4" class="p-8 text-center text-slate-400">No transactions found yet.</td></tr>
+                            <?php if (empty($userOrders)): ?>
+                                <tr>
+                                    <td colspan="5" class="p-8 text-center text-slate-400">
+                                        <div class="flex flex-col items-center justify-center">
+                                            <svg class="w-12 h-12 mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                            No transactions found yet.
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php else: ?>
+                                <?php foreach ($userOrders as $oid => $o): ?>
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+                                        <td class="p-4 font-mono text-sm text-slate-700"><?= htmlspecialchars($oid) ?></td>
+                                        <td class="p-4 font-bold text-slate-800">₹<?= number_format((float)($o['amount'] ?? 0), 2) ?></td>
+                                        <td class="p-4 font-mono text-sm text-slate-500">
+                                            <?= !empty($o['utr']) ? htmlspecialchars($o['utr']) : '<span class="text-slate-300">--</span>' ?>
+                                        </td>
+                                        <td class="p-4">
+                                            <?php 
+                                            $status = $o['status'] ?? 'pending';
+                                            $badge = 'bg-yellow-100 text-yellow-700'; // Default Pending
+                                            if ($status === 'paid') $badge = 'bg-green-100 text-green-700';
+                                            if ($status === 'expired') $badge = 'bg-red-100 text-red-700';
+                                            ?>
+                                            <span class="px-3 py-1 rounded-full text-xs font-bold <?= $badge ?>">
+                                                <?= ucfirst(htmlspecialchars($status)) ?>
+                                            </span>
+                                        </td>
+                                        <td class="p-4 text-sm text-slate-500">
+                                            <?= date('d M, h:i A', $o['created_at'] ?? time()) ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
@@ -277,10 +320,8 @@ foreach ($ordersData as $order) {
     </div>
 
     <script>
-        // 🔥 FIX: PHP ma thi API Key JavaScript ma pass kari
         const USER_API_KEY = "<?= htmlspecialchars($userApiKey) ?>";
 
-        // Toast Logic
         function showToast(message, type = 'success') {
             const toast = document.getElementById('customToast');
             const msg = document.getElementById('toastMsg');
@@ -305,7 +346,6 @@ foreach ($ordersData as $order) {
             }, 3000);
         }
 
-        // SPA Navigation
         const views = ['dashboard', 'transactions', 'payment-links', 'api-keys', 'integrations', 'webhooks', 'profile'];
         function switchView(viewName, btnElement = null) {
             views.forEach(v => document.getElementById('view-' + v).classList.add('hidden'));
@@ -326,7 +366,6 @@ foreach ($ordersData as $order) {
 
         function logout() { fetch('/logout.php', { method: 'POST' }).then(() => window.location.href = '/'); }
 
-        // API Modal
         function openApiModal() { document.getElementById('apiModal').classList.remove('hidden'); document.getElementById('apiModal').classList.add('flex'); }
         function closeApiModal() { document.getElementById('apiModal').classList.add('hidden'); document.getElementById('apiModal').classList.remove('flex'); }
 
@@ -363,7 +402,6 @@ foreach ($ordersData as $order) {
             showToast('API Key copied to clipboard!');
         }
 
-        // Save Integration
         async function saveIntegration(e) {
             e.preventDefault();
             const btn = document.getElementById('saveIntBtn');
@@ -391,12 +429,10 @@ foreach ($ordersData as $order) {
             }
         }
 
-        // 🔥 FIXED: Generate Payment Link (Now uses real API key)
         async function generateLink() {
             const amount = document.getElementById('linkAmount').value;
             if(!amount || amount <= 0) return showToast('Please enter a valid amount', 'error');
             
-            // Jo user e API key generate nathi kari to error aapo
             if(!USER_API_KEY) {
                 return showToast('Please generate an API Key first!', 'error');
             }
@@ -405,7 +441,7 @@ foreach ($ordersData as $order) {
                 const res = await fetch('/api.php?action=create_order', { 
                     method: 'POST', 
                     headers: {'Content-Type': 'application/json'}, 
-                    body: JSON.stringify({ amount: amount, api_key: USER_API_KEY }) // 🔥 Real key passed here
+                    body: JSON.stringify({ amount: amount, api_key: USER_API_KEY })
                 });
                 const data = await res.json();
                 
