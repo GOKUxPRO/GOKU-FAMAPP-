@@ -54,8 +54,10 @@ if (!empty($userApiKey)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - FamGateway</title>
     
-    <!-- 🔥 FAVICON (G.png) -->
-    <link rel="icon" type="image/png" href="assets/images/G.png?v=2">
+    <!-- 🔥 FAVICON SET TO G.PNG -->
+    <link rel="icon" type="image/png" href="assets/images/G.png?v=4">
+    <link rel="shortcut icon" type="image/png" href="assets/images/G.png?v=4">
+    <link rel="apple-touch-icon" href="assets/images/G.png?v=4">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -76,7 +78,8 @@ if (!empty($userApiKey)) {
     <!-- Desktop Sidebar -->
     <aside class="w-64 bg-[#0f172a] text-slate-300 flex-col h-full hidden lg:flex shrink-0">
         <div class="p-6 flex items-center border-b border-slate-800">
-            <img src="assets/images/G.png" alt="FamGateway" class="h-8 object-contain">
+            <!-- 🔥 LOGO.PNG (Sidebar) -->
+            <img src="assets/images/logo.png" alt="FamGateway" class="h-8 object-contain">
         </div>
         
         <nav class="flex-1 px-3 space-y-1 overflow-y-auto py-4 no-scrollbar">
@@ -493,7 +496,7 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
-            <!-- Placeholder Views (Rest of sidebar tabs) -->
+            <!-- Placeholder Views -->
             <div id="view-multi-accounts" class="hidden"><h1 class="text-xl font-bold mb-4">Multi-Accounts</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
             <div id="view-services" class="hidden"><h1 class="text-xl font-bold mb-4">My Services</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
             <div id="view-invoices" class="hidden"><h1 class="text-xl font-bold mb-4">Invoices</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
@@ -509,7 +512,7 @@ if (!empty($userApiKey)) {
     <div id="drawer-overlay" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 lg:hidden" onclick="toggleMobileDrawer()"></div>
     <aside id="mobile-drawer" class="fixed inset-y-0 right-0 w-64 bg-[#0f172a] text-slate-300 flex flex-col h-full z-50 transform translate-x-full lg:hidden shadow-2xl">
         <div class="p-6 flex justify-between items-center border-b border-slate-800">
-            <img src="assets/images/G.png" alt="FamGateway" class="h-8 object-contain">
+            <img src="assets/images/logo.png" alt="FamGateway" class="h-8 object-contain">
             <button onclick="toggleMobileDrawer()" class="text-slate-400 hover:text-white"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
         </div>
         <nav class="flex-1 px-3 space-y-1 overflow-y-auto py-4 no-scrollbar">
