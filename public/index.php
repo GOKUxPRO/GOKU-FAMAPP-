@@ -9,15 +9,15 @@ $user = current_user();
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FamGateway - Automated UPI Payment Verification</title>
   
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="assets/images/logo.png">
+  <!-- 🔥 FAVICON SET TO G.PNG -->
+  <link rel="icon" type="image/png" href="G.png">
 
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://goku-famapp-production.up.railway.app/">
   <meta property="og:title" content="FamGateway - Automated UPI Payment Verification">
   <meta property="og:description" content="FamGateway reads your FamApp payment emails via IMAP, extracts the UTR, stores everything securely, and triggers webhooks automatically.">
-  <meta property="og:image" content="https://goku-famapp-production.up.railway.app/assets/images/logo.png">
+  <meta property="og:image" content="https://goku-famapp-production.up.railway.app/G.png">
 
   <script>document.documentElement.classList.add('js-enabled');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +25,6 @@ $user = current_user();
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <style>
-    /* Global Styles */
     :root {
       --bg: #f8fafc;
       --text: #0f172a;
@@ -41,7 +40,6 @@ $user = current_user();
     .bg-glow { position: fixed; width: 600px; height: 600px; background: radial-gradient(circle, rgba(37,99,235,0.08) 0%, transparent 70%); top: -200px; right: -200px; z-index: -1; pointer-events: none; }
     .bg-glow-2 { position: fixed; width: 500px; height: 500px; background: radial-gradient(circle, rgba(255,138,0,0.05) 0%, transparent 70%); bottom: -100px; left: -100px; z-index: -1; pointer-events: none; }
 
-    /* Navbar */
     .nav { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
     .nav-inner { display: flex; justify-content: space-between; align-items: center; height: 70px; max-width: 1200px; margin: 0 auto; padding: 0 20px; }
     .brand img { height: 35px; }
@@ -54,7 +52,6 @@ $user = current_user();
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
     .btn-outline:hover { background: #f1f5f9; transform: translateY(-2px); }
     
-    /* Hero Section */
     .hero { max-width: 1200px; margin: 80px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
     .hero-text h1 { font-size: 54px; font-weight: 800; line-height: 1.1; margin-bottom: 20px; letter-spacing: -1.5px; }
     .hero-text h1 span { color: var(--primary); position: relative; display: inline-block; }
@@ -64,7 +61,6 @@ $user = current_user();
     .badge { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #166534; background: #dcfce7; padding: 6px 12px; border-radius: 20px; }
     .badge svg { width: 14px; height: 14px; fill: currentColor; }
 
-    /* Mockup UI */
     .hero-mockup { position: relative; animation: floatMockup 6s ease-in-out infinite; perspective: 1000px; }
     .mockup-card { background: #fff; border-radius: 20px; width: 100%; max-width: 380px; margin: 0 auto; border: 1px solid var(--border); box-shadow: 0 25px 50px rgba(0,0,0,0.08); overflow: hidden; transform: rotateY(-5deg) rotateX(5deg); transition: transform 0.5s ease; }
     .hero-mockup:hover .mockup-card { transform: rotateY(0deg) rotateX(0deg); }
@@ -98,7 +94,6 @@ $user = current_user();
 <div class="bg-glow"></div>
 <div class="bg-glow-2"></div>
 
-<!-- Navbar -->
 <header class="nav">
   <div class="nav-inner">
     <a class="brand" href="index.php">
@@ -123,7 +118,6 @@ $user = current_user();
 </header>
 
 <main>
-<!-- Hero Section -->
 <section class="hero">
   <div class="hero-text">
     <div class="badge" style="display: inline-flex; margin-bottom: 20px;">
@@ -147,7 +141,6 @@ $user = current_user();
     </div>
   </div>
 
-  <!-- Mockup UI -->
   <div class="hero-mockup">
     <div class="mockup-card">
       <div class="mockup-header">
@@ -203,7 +196,6 @@ $user = current_user();
 </section>
 </main>
 
-<!-- Login Modal -->
 <div id="loginModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5);">
   <div style="background: #fff; padding: 40px; border-radius: 20px; text-align: center; max-width: 400px; width: 90%; margin: auto; position: relative; top: 20%;">
     <button onclick="closeLoginModal()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 20px; cursor: pointer;">&times;</button>
@@ -216,7 +208,6 @@ $user = current_user();
   </div>
 </div>
 
-<!-- Firebase SDK for Login -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
