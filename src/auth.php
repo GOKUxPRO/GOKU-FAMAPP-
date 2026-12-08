@@ -62,22 +62,110 @@ function verify_firebase_id_token(string $idToken): array
     return $claims;
 }
 
+/**
+ * Helper to determine if HTTPS is enabled (handles Railway proxy headers)
+ */
+function is_https(): bool {
+    return (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') 
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+}
+
+/**
+ * Create signed long-lived cookie
+ */
+function create_auth_cookie(array $user): void {
+    $secret = defined('ENCRYPTION_KEY') ? ENCRYPTION_KEY : 'gokuxfam_super_secret_key_1234567890';
+    $expiry = time() + (30 * 24 * 60 * 60); // 30 days
+    
+    $payload = [
+        'uid'     => $user['uid'],
+        'email'   => $user['email'] ?? null,
+        'name'    => $user['name'] ?? null,
+        'picture' => $user['picture'] ?? null,
+        'exp'     => $expiry
+    ];
+    
+    $json = json_encode($payload);
+    $b64_payload = base64_encode($json);
+    $signature = hash_hmac('sha256', $b64_payload, $secret);
+    $cookie_value = $b64_payload . '.' . $signature;
+    
+    setcookie('fam_auth', $cookie_value, [
+        'expires' => $expiry,
+        'path' => '/',
+        'secure' => is_https(),
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+}
+
+/**
+ * Verify and restore user from cookie
+ */
+function verify_auth_cookie(): ?array {
+    if (empty($_COOKIE['fam_auth'])) return null;
+    
+    $parts = explode('.', $_COOKIE['fam_auth']);
+    if (count($parts) !== 2) return null;
+    
+    list($b64_payload, $signature) = $parts;
+    $secret = defined('ENCRYPTION_KEY') ? ENCRYPTION_KEY : 'gokuxfam_super_secret_key_1234567890';
+    $expected_signature = hash_hmac('sha256', $b64_payload, $secret);
+    
+    if (!hash_equals($expected_signature, $signature)) return null;
+    
+    $json = base64_decode($b64_payload);
+    if ($json === false) return null;
+    
+    $payload = json_decode($json, true);
+    if (!$payload || !isset($payload['exp']) || $payload['exp'] < time()) return null;
+    
+    return [
+        'uid'       => $payload['uid'],
+        'email'     => $payload['email'] ?? null,
+        'name'      => $payload['name'] ?? null,
+        'picture'   => $payload['picture'] ?? null,
+        'lastLogin' => time()
+    ];
+}
+
+/**
+ * Clear auth cookie on logout
+ */
+function clear_auth_cookie(): void {
+    setcookie('fam_auth', '', [
+        'expires' => time() - 3600,
+        'path' => '/',
+        'secure' => is_https(),
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+}
+
 function start_session(): void
 {
     if (session_status() === PHP_SESSION_NONE) {
-        // 🔥 FIX: 30 Divas sudhi login session rakhva mate
-        $lifetime = 2592000; 
+        $lifetime = 2592000; // 30 days
         ini_set('session.gc_maxlifetime', (string)$lifetime);
         
-        // 🔥 FIX: Railway hamesha HTTPS par chale che, etle secure true rakhvu jaruri che
         session_set_cookie_params([
             'lifetime' => $lifetime,
             'path' => '/',
             'httponly' => true,
-            'secure' => true, 
+            'secure' => is_https(),
             'samesite' => 'Lax',
         ]);
         session_start();
+    }
+
+    // 🔥 FIX: Restore session from persistent cookie if server restarted
+    if (empty($_SESSION['user'])) {
+        $restored_user = verify_auth_cookie();
+        if ($restored_user) {
+            $_SESSION['user'] = $restored_user;
+            // Refresh the cookie to slide the expiration (optional but recommended)
+            create_auth_cookie($restored_user); 
+        }
     }
 }
 
