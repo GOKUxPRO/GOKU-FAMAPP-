@@ -429,7 +429,7 @@ uasort($userOrders, function($a, $b) {
             }
         }
 
-        // 🔥 FIXED: generateLink function (Network error handling)
+        // 🔥 FIXED: generateLink function with Debug Alert
         async function generateLink() {
             const amount = document.getElementById('linkAmount').value;
             if(!amount || amount <= 0) return showToast('Please enter a valid amount', 'error');
@@ -439,23 +439,29 @@ uasort($userOrders, function($a, $b) {
             }
 
             try {
-                // Relative path (api.php) instead of (/api.php) to support Railway paths
-                const res = await fetch('api.php?action=create_order', { 
+                // Absolute path with timestamp to prevent cache issues
+                const url = window.location.origin + '/api.php?action=create_order&t=' + Date.now();
+                
+                const res = await fetch(url, { 
                     method: 'POST', 
                     headers: {'Content-Type': 'application/json'}, 
                     body: JSON.stringify({ amount: amount, api_key: USER_API_KEY })
                 });
 
-                // Read as text first to catch PHP errors if any
+                // Check HTTP status first
+                if (!res.ok) {
+                    alert("Server returned status: " + res.status);
+                }
+
                 const textResponse = await res.text(); 
                 let data;
                 
                 try {
                     data = JSON.parse(textResponse);
                 } catch (err) {
-                    // If PHP throws an error, log it to console so we can see it
-                    console.error("Server Error Response:", textResponse);
-                    return showToast('Server Error. Check Console (F12)', 'error');
+                    // Show exact PHP error in an alert so it's impossible to miss
+                    alert("PHP Error! Server response was:\n\n" + textResponse);
+                    return showToast('Server Error', 'error');
                 }
                 
                 if(data.success) {
@@ -466,8 +472,9 @@ uasort($userOrders, function($a, $b) {
                     showToast(data.error || 'Failed to generate link', 'error');
                 }
             } catch(e) {
-                console.error("Fetch Error:", e);
-                showToast('Network error. Check connection.', 'error');
+                // Show exact Fetch error
+                alert("Fetch Error: " + e.message);
+                showToast('Network error', 'error');
             }
         }
 
