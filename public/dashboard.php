@@ -6,7 +6,7 @@ require_once __DIR__ . '/../db.php';
 $user = require_auth();
 $uid = $user['uid'];
 
-// 🔥 User ni API Key
+// 🔥 Fetch API Key
 $userApiKey = $database->getReference('users/' . $uid . '/api_key')->getValue() ?: '';
 
 // Fetch all orders
@@ -16,7 +16,6 @@ $totalRequests = 0;
 $successful = 0;
 $pending = 0;
 
-// User na orders ne alag array ma kadho
 $userOrders = [];
 foreach ($ordersData as $oid => $order) {
     if (($order['user_id'] ?? '') === $uid) {
@@ -33,7 +32,7 @@ foreach ($ordersData as $oid => $order) {
     }
 }
 
-// 🔥 Orders ne date mujab sort karo (Navo order pehla dekhay)
+// Sort orders by newest first
 uasort($userOrders, function($a, $b) {
     return ($b['created_at'] ?? 0) <=> ($a['created_at'] ?? 0);
 });
@@ -155,7 +154,7 @@ uasort($userOrders, function($a, $b) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: Transactions (LIVE DATA UPDATE) -->
+            <!-- 🔥 VIEW: Transactions -->
             <div id="view-transactions" class="hidden">
                 <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
                     <table class="w-full text-left border-collapse">
@@ -320,7 +319,8 @@ uasort($userOrders, function($a, $b) {
     </div>
 
     <script>
-        const USER_API_KEY = "<?= htmlspecialchars($userApiKey) ?>";
+        // 🔥 FIX: json_encode vapari ne safe rite API key pass kari
+        const USER_API_KEY = <?= json_encode($userApiKey) ?>;
 
         function showToast(message, type = 'success') {
             const toast = document.getElementById('customToast');
@@ -429,6 +429,7 @@ uasort($userOrders, function($a, $b) {
             }
         }
 
+        // 🔥 FIXED: generateLink function (Network error handling)
         async function generateLink() {
             const amount = document.getElementById('linkAmount').value;
             if(!amount || amount <= 0) return showToast('Please enter a valid amount', 'error');
@@ -438,12 +439,24 @@ uasort($userOrders, function($a, $b) {
             }
 
             try {
-                const res = await fetch('/api.php?action=create_order', { 
+                // Relative path (api.php) instead of (/api.php) to support Railway paths
+                const res = await fetch('api.php?action=create_order', { 
                     method: 'POST', 
                     headers: {'Content-Type': 'application/json'}, 
                     body: JSON.stringify({ amount: amount, api_key: USER_API_KEY })
                 });
-                const data = await res.json();
+
+                // Read as text first to catch PHP errors if any
+                const textResponse = await res.text(); 
+                let data;
+                
+                try {
+                    data = JSON.parse(textResponse);
+                } catch (err) {
+                    // If PHP throws an error, log it to console so we can see it
+                    console.error("Server Error Response:", textResponse);
+                    return showToast('Server Error. Check Console (F12)', 'error');
+                }
                 
                 if(data.success) {
                     document.getElementById('generatedLinkInput').value = window.location.origin + '/checkout.php?order_id=' + data.order_id;
@@ -453,7 +466,8 @@ uasort($userOrders, function($a, $b) {
                     showToast(data.error || 'Failed to generate link', 'error');
                 }
             } catch(e) {
-                showToast('Network error', 'error');
+                console.error("Fetch Error:", e);
+                showToast('Network error. Check connection.', 'error');
             }
         }
 
