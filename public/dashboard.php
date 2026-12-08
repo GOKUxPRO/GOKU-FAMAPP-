@@ -6,7 +6,7 @@ require_once __DIR__ . '/../db.php';
 $user = require_auth();
 $uid = $user['uid'];
 
-// Fetch User Settings & API Key
+// Fetch User Data
 $userData = $database->getReference('users/' . $uid)->getValue() ?: [];
 $userApiKey = $userData['api_key'] ?? '';
 $settings = $userData['settings'] ?? [];
@@ -17,7 +17,7 @@ $existingUpi = $settings['upi_id'] ?? ($userData['upi_id'] ?? '');
 $existingMerchant = $settings['merchant_name'] ?? ($userData['merchant_name'] ?? 'GOKUxFAMAAP');
 $isImapConnected = !empty($existingGmail) && !empty($settings['app_password']);
 
-// Fetch Orders & Stats
+// Fetch Orders
 $ordersData = $database->getReference('orders')->getValue() ?: [];
 $totalRevenue = 0; $totalRequests = 0; $successful = 0; $pending = 0; $expired = 0;
 $userOrders = [];
@@ -43,7 +43,7 @@ uasort($userOrders, function($a, $b) {
 
 $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
 
-// 🔥 API Key Masking Logic (Exact: gk_ + dots + last 3 letters)
+// API Key Masking
 $maskedKey = 'Not generated yet';
 if (!empty($userApiKey)) {
     $suffix = substr($userApiKey, -3); 
@@ -56,6 +56,10 @@ if (!empty($userApiKey)) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - FamGateway</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="assets/images/logo.png">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style> 
@@ -72,7 +76,7 @@ if (!empty($userApiKey)) {
 </head>
 <body class="flex h-screen overflow-hidden text-slate-800">
 
-    <!-- 🔥 DESKTOP SIDEBAR -->
+    <!-- Desktop Sidebar -->
     <aside class="w-64 bg-[#0f172a] text-slate-300 flex-col h-full hidden lg:flex shrink-0">
         <div class="p-6 flex items-center border-b border-slate-800">
             <img src="assets/images/logo.png" alt="FamGateway" class="h-8 object-contain">
@@ -80,56 +84,56 @@ if (!empty($userApiKey)) {
         
         <nav class="flex-1 px-3 space-y-1 overflow-y-auto py-4 no-scrollbar">
             <p class="text-[10px] font-bold text-slate-500 mb-2 px-3 tracking-wider uppercase">MAIN</p>
-            <a href="#" onclick="switchView('dashboard', this)" class="sidebar-link active flex items-center gap-3 px-3 py-2 rounded-lg transition hover:bg-slate-800">
+            <button onclick="switchView('dashboard', this)" class="sidebar-link active flex items-center gap-3 px-3 py-2 rounded-lg transition hover:bg-slate-800 w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
                 Dashboard
-            </a>
-            <a href="#" onclick="switchView('transactions', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
+            </button>
+            <button onclick="switchView('transactions', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
                 Transactions
-            </a>
-            <a href="#" onclick="switchView('payment-links', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
+            </button>
+            <button onclick="switchView('payment-links', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
                 Payment Links
-            </a>
-            <a href="#" onclick="switchView('api-keys', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
+            </button>
+            <button onclick="switchView('api-keys', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
                 API Keys
-            </a>
-            <a href="#" onclick="switchView('webhooks', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
+            </button>
+            <button onclick="switchView('webhooks', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                 Webhooks
-            </a>
+            </button>
             
             <p class="text-[10px] font-bold text-slate-500 mt-6 mb-2 px-3 tracking-wider uppercase">SETTINGS</p>
-            <a href="#" onclick="switchView('integrations', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
+            <button onclick="switchView('integrations', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                 Integrations
-            </a>
-            <a href="#" onclick="switchView('multi-accounts', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
+            </button>
+            <button onclick="switchView('multi-accounts', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
                 Multi-Accounts
-            </a>
-            <a href="#" onclick="switchView('services', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
+            </button>
+            <button onclick="switchView('services', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path></svg>
                 My Services
-            </a>
-            <a href="#" onclick="switchView('invoices', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
+            </button>
+            <button onclick="switchView('invoices', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                 Invoices
-            </a>
-            <a href="#" onclick="switchView('support', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
+            </button>
+            <button onclick="switchView('support', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                 Support Tickets
-            </a>
-            <a href="#" onclick="switchView('documentation', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
+            </button>
+            <button onclick="switchView('documentation', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
                 Documentation
-            </a>
-            <a href="#" onclick="switchView('status', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">
+            </button>
+            <button onclick="switchView('status', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
                 System Status
-            </a>
+            </button>
         </nav>
 
         <div class="p-4 border-t border-slate-800">
@@ -139,10 +143,9 @@ if (!empty($userApiKey)) {
         </div>
     </aside>
 
-    <!-- 🔥 MAIN CONTENT -->
+    <!-- Main Content -->
     <main class="flex-1 h-full overflow-y-auto relative flex flex-col min-w-0">
         
-        <!-- Top Header -->
         <header class="bg-white border-b px-4 md:px-8 py-4 flex justify-between items-center sticky top-0 z-30">
             <div class="flex items-center gap-4">
                 <button onclick="toggleMobileDrawer()" class="lg:hidden text-slate-500 hover:text-slate-800">
@@ -159,7 +162,7 @@ if (!empty($userApiKey)) {
 
         <div class="p-4 md:p-8 flex-1">
             
-            <!-- 🔥 VIEW: DASHBOARD -->
+            <!-- VIEW: DASHBOARD -->
             <div id="view-dashboard">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div>
@@ -176,7 +179,6 @@ if (!empty($userApiKey)) {
                     </div>
                 </div>
 
-                <!-- Stats Grid -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                     <div class="bg-white p-5 rounded-2xl border shadow-sm">
                         <div class="flex justify-between items-start mb-2">
@@ -208,11 +210,10 @@ if (!empty($userApiKey)) {
                     </div>
                 </div>
 
-                <!-- Activity Chart (Mock) -->
                 <div class="bg-white rounded-2xl border p-5 md:p-6 shadow-sm mb-6">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                         <div>
-                            <h3 class="font-bold text-base md:text-lg text-slate-800 flex items-center gap-2"><svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg> Activity — Last 7 Days</h3>
+                            <h3 class="font-bold text-base md:text-lg text-slate-800 flex items-center gap-2"><svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg> Activity - Last 7 Days</h3>
                             <p class="text-xs text-slate-500 mt-1">API requests and revenue over time</p>
                         </div>
                     </div>
@@ -224,7 +225,6 @@ if (!empty($userApiKey)) {
                     </div>
                 </div>
 
-                <!-- Recent Transactions -->
                 <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
                     <div class="p-5 md:p-6 flex justify-between items-center border-b">
                         <div>
@@ -272,7 +272,7 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: TRANSACTIONS -->
+            <!-- VIEW: TRANSACTIONS -->
             <div id="view-transactions" class="hidden">
                 <div class="mb-6">
                     <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Transactions</h1>
@@ -338,7 +338,7 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: PAYMENT LINKS -->
+            <!-- VIEW: PAYMENT LINKS -->
             <div id="view-payment-links" class="hidden">
                 <div class="mb-6">
                     <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Payment Links</h1>
@@ -406,7 +406,7 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: API KEYS -->
+            <!-- VIEW: API KEYS -->
             <div id="view-api-keys" class="hidden">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div>
@@ -439,7 +439,6 @@ if (!empty($userApiKey)) {
                     </div>
 
                     <div class="bg-slate-50 border rounded-lg p-3 flex items-center justify-between">
-                        <!-- 🔥 MASKED KEY LOGIC -->
                         <span class="font-mono text-sm text-slate-600 tracking-widest" id="apiKeyDisplay" data-key="<?= htmlspecialchars($userApiKey) ?>">
                             <?= $maskedKey ?>
                         </span>
@@ -448,7 +447,7 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: INTEGRATIONS -->
+            <!-- VIEW: INTEGRATIONS -->
             <div id="view-integrations" class="hidden">
                 <div class="mb-6">
                     <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Integrations</h1>
@@ -493,7 +492,7 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
-            <!-- Placeholder Views for Sidebar Menu -->
+            <!-- Placeholder Views -->
             <div id="view-multi-accounts" class="hidden"><h1 class="text-xl font-bold mb-4">Multi-Accounts</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
             <div id="view-services" class="hidden"><h1 class="text-xl font-bold mb-4">My Services</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
             <div id="view-invoices" class="hidden"><h1 class="text-xl font-bold mb-4">Invoices</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
@@ -504,7 +503,7 @@ if (!empty($userApiKey)) {
         </div>
     </main>
 
-    <!-- 🔥 MOBILE DRAWER -->
+    <!-- Mobile Drawer -->
     <div id="drawer-overlay" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 lg:hidden" onclick="toggleMobileDrawer()"></div>
     <aside id="mobile-drawer" class="fixed inset-y-0 right-0 w-64 bg-[#0f172a] text-slate-300 flex flex-col h-full z-50 transform translate-x-full lg:hidden shadow-2xl">
         <div class="p-6 flex justify-between items-center border-b border-slate-800">
@@ -513,27 +512,27 @@ if (!empty($userApiKey)) {
         </div>
         <nav class="flex-1 px-3 space-y-1 overflow-y-auto py-4 no-scrollbar">
             <p class="text-[10px] font-bold text-slate-500 mb-2 px-3 tracking-wider uppercase">MAIN</p>
-            <a href="#" onclick="switchView('dashboard', this); toggleMobileDrawer();" class="sidebar-link active flex items-center gap-3 px-3 py-2 rounded-lg transition hover:bg-slate-800">Dashboard</a>
-            <a href="#" onclick="switchView('transactions', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Transactions</a>
-            <a href="#" onclick="switchView('payment-links', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Payment Links</a>
-            <a href="#" onclick="switchView('api-keys', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">API Keys</a>
-            <a href="#" onclick="switchView('webhooks', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Webhooks</a>
+            <button onclick="switchView('dashboard', this); toggleMobileDrawer();" class="sidebar-link active flex items-center gap-3 px-3 py-2 rounded-lg transition hover:bg-slate-800 w-full text-left">Dashboard</button>
+            <button onclick="switchView('transactions', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Transactions</button>
+            <button onclick="switchView('payment-links', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Payment Links</button>
+            <button onclick="switchView('api-keys', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">API Keys</button>
+            <button onclick="switchView('webhooks', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Webhooks</button>
             
             <p class="text-[10px] font-bold text-slate-500 mt-6 mb-2 px-3 tracking-wider uppercase">SETTINGS</p>
-            <a href="#" onclick="switchView('integrations', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Integrations</a>
-            <a href="#" onclick="switchView('multi-accounts', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Multi-Accounts</a>
-            <a href="#" onclick="switchView('services', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">My Services</a>
-            <a href="#" onclick="switchView('invoices', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Invoices</a>
-            <a href="#" onclick="switchView('support', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Support Tickets</a>
-            <a href="#" onclick="switchView('documentation', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">Documentation</a>
-            <a href="#" onclick="switchView('status', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition">System Status</a>
+            <button onclick="switchView('integrations', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Integrations</button>
+            <button onclick="switchView('multi-accounts', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Multi-Accounts</button>
+            <button onclick="switchView('services', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">My Services</button>
+            <button onclick="switchView('invoices', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Invoices</button>
+            <button onclick="switchView('support', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Support Tickets</button>
+            <button onclick="switchView('documentation', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Documentation</button>
+            <button onclick="switchView('status', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">System Status</button>
         </nav>
         <div class="p-4 border-t border-slate-800">
             <button onclick="logout()" class="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-800 hover:bg-red-500 hover:text-white text-red-400 rounded-lg transition font-semibold text-sm">Logout</button>
         </div>
     </aside>
 
-    <!-- 🔥 GET API KEY MODAL -->
+    <!-- API Key Modal -->
     <div id="apiModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center z-[100] p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 relative">
             <button onclick="closeApiModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 bg-slate-100 p-1 rounded-full"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
@@ -564,7 +563,7 @@ if (!empty($userApiKey)) {
         </div>
     </div>
 
-    <!-- 🔥 CUSTOM TOAST -->
+    <!-- Toast -->
     <div id="customToast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-xl shadow-2xl font-semibold text-sm transition-all duration-300 opacity-0 pointer-events-none z-[200] flex items-center gap-3">
         <svg id="toastIconSuccess" class="w-5 h-5 text-green-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
         <svg id="toastIconError" class="w-5 h-5 text-red-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
