@@ -43,12 +43,11 @@ uasort($userOrders, function($a, $b) {
 
 $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
 
-// 🔥 API Key Masking Logic (Exact Match)
+// 🔥 API Key Masking Logic (Exact: gk_ + dots + last 3 letters)
 $maskedKey = 'Not generated yet';
 if (!empty($userApiKey)) {
-    $prefix = substr($userApiKey, 0, 4); // gk_ or fam_
-    $suffix = substr($userApiKey, -4);
-    $maskedKey = $prefix . '••••••••••••••••••••••••••••••••' . $suffix;
+    $suffix = substr($userApiKey, -3); 
+    $maskedKey = 'gk_••••••••••••••••••••••••••••••••' . $suffix;
 }
 ?>
 <!DOCTYPE html>
@@ -73,7 +72,7 @@ if (!empty($userApiKey)) {
 </head>
 <body class="flex h-screen overflow-hidden text-slate-800">
 
-    <!-- 🔥 DESKTOP SIDEBAR (Exact List) -->
+    <!-- 🔥 DESKTOP SIDEBAR -->
     <aside class="w-64 bg-[#0f172a] text-slate-300 flex-col h-full hidden lg:flex shrink-0">
         <div class="p-6 flex items-center border-b border-slate-800">
             <img src="assets/images/logo.png" alt="FamGateway" class="h-8 object-contain">
@@ -505,7 +504,7 @@ if (!empty($userApiKey)) {
         </div>
     </main>
 
-    <!-- 🔥 MOBILE DRAWER (Exact List) -->
+    <!-- 🔥 MOBILE DRAWER -->
     <div id="drawer-overlay" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 lg:hidden" onclick="toggleMobileDrawer()"></div>
     <aside id="mobile-drawer" class="fixed inset-y-0 right-0 w-64 bg-[#0f172a] text-slate-300 flex flex-col h-full z-50 transform translate-x-full lg:hidden shadow-2xl">
         <div class="p-6 flex justify-between items-center border-b border-slate-800">
