@@ -7,6 +7,9 @@ require_once __DIR__ . '/../vendor/autoload.php';
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 
+/**
+ * Fetch Google's Firebase public certificates.
+ */
 function get_firebase_public_keys(): array
 {
     static $cachedKeys = null;
@@ -30,15 +33,27 @@ function get_firebase_public_keys(): array
     return $cachedKeys;
 }
 
+/**
+ * Decode JWT header safely with proper base64 padding.
+ */
 function get_jwt_header(string $token): array
 {
     $parts = explode('.', $token);
     if (count($parts) !== 3) throw new Exception('Invalid JWT format');
-    $header = json_decode(base64_decode(strtr($parts[0], '-_', '+/')), true);
+    
+    $headerB64 = $parts[0];
+    // 🔥 FIX: Add proper base64 padding
+    $headerB64 .= str_repeat('=', (4 - strlen($headerB64) % 4) % 4); 
+    
+    $header = json_decode(base64_decode(strtr($headerB64, '-_', '+/')), true);
+    
     if (!is_array($header)) throw new Exception('Invalid JWT header');
     return $header;
 }
 
+/**
+ * Verify Firebase ID token.
+ */
 function verify_firebase_id_token(string $idToken): array
 {
     $projectId = FIREBASE_PROJECT_ID;
@@ -63,7 +78,7 @@ function verify_firebase_id_token(string $idToken): array
 }
 
 /**
- * Helper to determine if HTTPS is enabled (handles Railway proxy headers)
+ * Helper to determine if HTTPS is enabled (handles Railway proxy headers).
  */
 function is_https(): bool {
     return (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') 
@@ -71,7 +86,7 @@ function is_https(): bool {
 }
 
 /**
- * Create signed long-lived cookie
+ * Create signed long-lived cookie (30 days).
  */
 function create_auth_cookie(array $user): void {
     $secret = defined('ENCRYPTION_KEY') ? ENCRYPTION_KEY : 'gokuxfam_super_secret_key_1234567890';
@@ -100,7 +115,7 @@ function create_auth_cookie(array $user): void {
 }
 
 /**
- * Verify and restore user from cookie
+ * Verify and restore user from cookie.
  */
 function verify_auth_cookie(): ?array {
     if (empty($_COOKIE['fam_auth'])) return null;
@@ -112,6 +127,7 @@ function verify_auth_cookie(): ?array {
     $secret = defined('ENCRYPTION_KEY') ? ENCRYPTION_KEY : 'gokuxfam_super_secret_key_1234567890';
     $expected_signature = hash_hmac('sha256', $b64_payload, $secret);
     
+    // Verify signature securely
     if (!hash_equals($expected_signature, $signature)) return null;
     
     $json = base64_decode($b64_payload);
@@ -130,7 +146,7 @@ function verify_auth_cookie(): ?array {
 }
 
 /**
- * Clear auth cookie on logout
+ * Clear auth cookie on logout.
  */
 function clear_auth_cookie(): void {
     setcookie('fam_auth', '', [
@@ -142,6 +158,9 @@ function clear_auth_cookie(): void {
     ]);
 }
 
+/**
+ * Start secure PHP session and restore from cookie if needed.
+ */
 function start_session(): void
 {
     if (session_status() === PHP_SESSION_NONE) {
@@ -163,18 +182,24 @@ function start_session(): void
         $restored_user = verify_auth_cookie();
         if ($restored_user) {
             $_SESSION['user'] = $restored_user;
-            // Refresh the cookie to slide the expiration (optional but recommended)
+            // Refresh the cookie to slide the expiration
             create_auth_cookie($restored_user); 
         }
     }
 }
 
+/**
+ * Get currently authenticated user.
+ */
 function current_user(): ?array
 {
     start_session();
     return $_SESSION['user'] ?? null;
 }
 
+/**
+ * Require authentication for protected pages and APIs.
+ */
 function require_auth(): array
 {
     $user = current_user();
