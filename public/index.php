@@ -9,14 +9,16 @@ $user = current_user();
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FamGateway - Automated UPI Payment Verification</title>
   
-  <!-- 🔥 FAVICON (G.png) -->
-  <link rel="icon" type="image/png" href="assets/images/G.png?v=2">
+  <!-- 🔥 FAVICON SET TO G.PNG (Force Cache Clear) -->
+  <link rel="icon" type="image/png" href="assets/images/G.png?v=4">
+  <link rel="shortcut icon" type="image/png" href="assets/images/G.png?v=4">
+  <link rel="apple-touch-icon" href="assets/images/G.png?v=4">
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://goku-famapp-production.up.railway.app/">
   <meta property="og:title" content="FamGateway - Automated UPI Payment Verification">
   <meta property="og:description" content="FamGateway reads your FamApp payment emails via IMAP, extracts the UTR, stores everything securely, and triggers webhooks automatically.">
-  <meta property="og:image" content="https://goku-famapp-production.up.railway.app/assets/images/G.png">
+  <meta property="og:image" content="https://goku-famapp-production.up.railway.app/assets/images/logo.png">
 
   <script>document.documentElement.classList.add('js-enabled');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -159,8 +161,8 @@ $user = current_user();
 <header class="nav">
   <div class="nav-inner">
     <a class="brand" href="index.php">
-      <!-- 🔥 LOGO SET TO G.PNG -->
-      <img src="assets/images/G.png" alt="FamGateway">
+      <!-- 🔥 LOGO.PNG (Navbar) -->
+      <img src="assets/images/logo.png" alt="FamGateway">
     </a>
     
     <ul class="links">
@@ -214,7 +216,7 @@ $user = current_user();
       </div>
       
       <div class="mockup-body">
-        <img src="assets/images/G.png" class="mockup-logo" alt="Logo">
+        <img src="assets/images/logo.png" class="mockup-logo" alt="Logo">
         <div style="font-size: 10px; color: #64748b; font-weight: 700; letter-spacing: 0.5px;">ORDER TOTAL</div>
         <div class="mockup-amount">₹10 <span style="font-size: 14px; color: #64748b;">INR</span></div>
         <div class="mockup-merchant">Paying to GOKUXFAM</div>
@@ -332,7 +334,7 @@ $user = current_user();
   <div class="foot-grid">
     <div class="foot-brand">
       <a class="brand" href="index.php">
-        <img src="assets/images/G.png" alt="FamGateway" style="height: 35px;">
+        <img src="assets/images/logo.png" alt="FamGateway" style="height: 35px;">
       </a>
       <p>Automated UPI payment verification for developers. Reads FamApp emails, verifies UTRs, fires webhooks.</p>
       <div class="social-links">
