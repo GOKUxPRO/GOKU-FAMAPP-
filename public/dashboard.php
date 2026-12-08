@@ -6,6 +6,9 @@ require_once __DIR__ . '/../db.php';
 $user = require_auth();
 $uid = $user['uid'];
 
+// 🔥 FIX: User ni API Key Firebase ma thi fetch karo
+$userApiKey = $database->getReference('users/' . $uid . '/api_key')->getValue() ?: '';
+
 // Fetch stats
 $ordersData = $database->getReference('orders')->getValue() ?: [];
 $totalRevenue = 0;
@@ -99,7 +102,7 @@ foreach ($ordersData as $order) {
 
         <div class="p-8 max-w-6xl mx-auto">
             
-            <!-- 🔥 VIEW: Dashboard (Default) -->
+            <!-- 🔥 VIEW: Dashboard -->
             <div id="view-dashboard">
                 <h1 class="text-2xl font-bold text-slate-800 mb-1">Good morning, <?= explode(' ', $user['name'] ?? 'User')[0] ?> 👋</h1>
                 <p class="text-slate-500 mb-6">Here's what's happening with your API today.</p>
@@ -143,7 +146,7 @@ foreach ($ordersData as $order) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: Transactions (Hidden) -->
+            <!-- 🔥 VIEW: Transactions -->
             <div id="view-transactions" class="hidden">
                 <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
                     <table class="w-full text-left border-collapse">
@@ -162,7 +165,7 @@ foreach ($ordersData as $order) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: Payment Links (Hidden) -->
+            <!-- 🔥 VIEW: Payment Links -->
             <div id="view-payment-links" class="hidden">
                 <div class="bg-white p-6 rounded-2xl border shadow-sm max-w-lg">
                     <h3 class="font-bold text-lg mb-4 text-slate-800">Create Payment Link</h3>
@@ -179,7 +182,7 @@ foreach ($ordersData as $order) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: API Keys (Hidden) -->
+            <!-- 🔥 VIEW: API Keys -->
             <div id="view-api-keys" class="hidden">
                 <div class="bg-white p-6 rounded-2xl border shadow-sm max-w-lg">
                     <h3 class="font-bold text-lg mb-4 text-slate-800">API Keys</h3>
@@ -188,7 +191,7 @@ foreach ($ordersData as $order) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: Integrations (Hidden) -->
+            <!-- 🔥 VIEW: Integrations -->
             <div id="view-integrations" class="hidden">
                 <div class="bg-white p-6 rounded-2xl border shadow-sm max-w-lg">
                     <h3 class="font-bold text-lg mb-4 text-slate-800">Connect Gmail</h3>
@@ -214,7 +217,7 @@ foreach ($ordersData as $order) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: Webhooks (Hidden) -->
+            <!-- 🔥 VIEW: Webhooks -->
             <div id="view-webhooks" class="hidden">
                  <div class="bg-white p-6 rounded-2xl border shadow-sm max-w-lg">
                     <h3 class="font-bold text-lg mb-4 text-slate-800">Webhooks</h3>
@@ -224,7 +227,7 @@ foreach ($ordersData as $order) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: Profile (Hidden) -->
+            <!-- 🔥 VIEW: Profile -->
             <div id="view-profile" class="hidden">
                  <div class="bg-white p-6 rounded-2xl border shadow-sm max-w-lg">
                     <h3 class="font-bold text-lg mb-4 text-slate-800">Profile Settings</h3>
@@ -258,7 +261,6 @@ foreach ($ordersData as $order) {
                 <button type="submit" id="genBtn" class="w-full bg-blue-600 text-white py-3 rounded-lg font-bold shadow-lg hover:bg-blue-700 transition">Generate Key</button>
             </form>
 
-            <!-- API Result -->
             <div id="keyResult" class="hidden mt-6">
                 <p class="text-sm font-bold text-green-600 mb-2">✅ API Key Generated Successfully!</p>
                 <div class="bg-slate-100 p-3 rounded-lg font-mono text-sm break-all border border-slate-200" id="apiKeyText"></div>
@@ -267,7 +269,7 @@ foreach ($ordersData as $order) {
         </div>
     </div>
 
-    <!-- 🔥 CUSTOM TOAST (No Browser Alerts) -->
+    <!-- 🔥 CUSTOM TOAST -->
     <div id="customToast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-xl shadow-2xl font-semibold text-sm transition-all duration-300 opacity-0 pointer-events-none z-50 flex items-center gap-3">
         <svg id="toastIconSuccess" class="w-5 h-5 text-green-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
         <svg id="toastIconError" class="w-5 h-5 text-red-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -275,7 +277,10 @@ foreach ($ordersData as $order) {
     </div>
 
     <script>
-        // 🔥 Toast Notification Logic
+        // 🔥 FIX: PHP ma thi API Key JavaScript ma pass kari
+        const USER_API_KEY = "<?= htmlspecialchars($userApiKey) ?>";
+
+        // Toast Logic
         function showToast(message, type = 'success') {
             const toast = document.getElementById('customToast');
             const msg = document.getElementById('toastMsg');
@@ -300,19 +305,15 @@ foreach ($ordersData as $order) {
             }, 3000);
         }
 
-        // 🔥 SPA Navigation Logic
+        // SPA Navigation
         const views = ['dashboard', 'transactions', 'payment-links', 'api-keys', 'integrations', 'webhooks', 'profile'];
         function switchView(viewName, btnElement = null) {
-            // Hide all views
             views.forEach(v => document.getElementById('view-' + v).classList.add('hidden'));
-            // Show target view
             document.getElementById('view-' + viewName).classList.remove('hidden');
             
-            // Title update
             const titles = { 'dashboard': 'Dashboard', 'transactions': 'Transactions', 'payment-links': 'Payment Links', 'api-keys': 'API Keys', 'integrations': 'Integrations', 'webhooks': 'Webhooks', 'profile': 'Profile' };
             document.getElementById('pageTitle').innerText = titles[viewName];
 
-            // Sidebar Active State
             document.querySelectorAll('.sidebar-link').forEach(el => {
                 el.classList.remove('active', 'bg-blue-600', 'text-white', 'font-semibold');
                 el.classList.add('hover:bg-slate-800', 'hover:text-white');
@@ -325,7 +326,7 @@ foreach ($ordersData as $order) {
 
         function logout() { fetch('/logout.php', { method: 'POST' }).then(() => window.location.href = '/'); }
 
-        // 🔥 API Modal Logic
+        // API Modal
         function openApiModal() { document.getElementById('apiModal').classList.remove('hidden'); document.getElementById('apiModal').classList.add('flex'); }
         function closeApiModal() { document.getElementById('apiModal').classList.add('hidden'); document.getElementById('apiModal').classList.remove('flex'); }
 
@@ -362,7 +363,7 @@ foreach ($ordersData as $order) {
             showToast('API Key copied to clipboard!');
         }
 
-        // 🔥 Save Integration Logic
+        // Save Integration
         async function saveIntegration(e) {
             e.preventDefault();
             const btn = document.getElementById('saveIntBtn');
@@ -390,20 +391,24 @@ foreach ($ordersData as $order) {
             }
         }
 
-        // 🔥 Generate Payment Link Logic
+        // 🔥 FIXED: Generate Payment Link (Now uses real API key)
         async function generateLink() {
             const amount = document.getElementById('linkAmount').value;
             if(!amount || amount <= 0) return showToast('Please enter a valid amount', 'error');
             
-            // Note: Ahiya tamari API key fetch karvani logic hovi joiye, 
-            // pan aatyare mate aapde direct API call kariye chiye (assuming user logged in)
+            // Jo user e API key generate nathi kari to error aapo
+            if(!USER_API_KEY) {
+                return showToast('Please generate an API Key first!', 'error');
+            }
+
             try {
                 const res = await fetch('/api.php?action=create_order', { 
                     method: 'POST', 
                     headers: {'Content-Type': 'application/json'}, 
-                    body: JSON.stringify({ amount: amount, api_key: 'USER_API_KEY_HERE' }) 
+                    body: JSON.stringify({ amount: amount, api_key: USER_API_KEY }) // 🔥 Real key passed here
                 });
                 const data = await res.json();
+                
                 if(data.success) {
                     document.getElementById('generatedLinkInput').value = window.location.origin + '/checkout.php?order_id=' + data.order_id;
                     document.getElementById('linkResultBox').classList.remove('hidden');
