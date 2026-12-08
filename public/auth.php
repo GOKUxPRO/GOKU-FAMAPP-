@@ -22,7 +22,7 @@ try {
         'lastLogin' => time(),
     ];
 
-    // Firebase ma User data save karo
+    // Save user data to Firebase
     if (defined('FIREBASE_DB_URL')) {
         $url = rtrim(FIREBASE_DB_URL, '/') . '/users/' . rawurlencode($claims['sub']) . '.json';
         $ch  = curl_init($url);
@@ -36,10 +36,13 @@ try {
         curl_close($ch);
     }
 
-    // 🔥 FIX: Session Start karo ane User save karo
+    // Start standard PHP session
     start_session();
     session_regenerate_id(true); 
     $_SESSION['user'] = $user;
+
+    // 🔥 FIX: Create the long-lived HMAC cookie so login survives redeploys
+    create_auth_cookie($user);
 
     echo json_encode(['ok' => true, 'user' => $user]);
 } catch (Throwable $e) {
