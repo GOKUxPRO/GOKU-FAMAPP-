@@ -30,7 +30,7 @@ if ($action === 'register') {
     $email       = strtolower(trim($input['email'] ?? ''));
     $appPassword = str_replace(' ', '', $input['app_password'] ?? '');
     $upiId       = trim($input['upi_id'] ?? '');
-    $merchantName = trim($input['merchant_name'] ?? 'GOKUxFAMAAP'); // Default
+    $merchantName = trim($input['merchant_name'] ?? 'GOKUxFAMAAP');
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($appPassword) !== 16 || empty($upiId)) {
         echo json_encode(["error" => "Valid email, UPI ID, and 16-char App Password required."]);
@@ -116,7 +116,7 @@ if ($action === 'get_payments') {
 }
 
 // ─────────────────────────────────────────────────────────
-// 3. CREATE ORDER  ★ Merchant Name Add Karyu ★
+// 3. CREATE ORDER
 // ─────────────────────────────────────────────────────────
 if ($action === 'create_order') {
     $amount = floatval($input['amount'] ?? 0);
@@ -132,7 +132,6 @@ if ($action === 'create_order') {
 
     $userData = $database->getReference('users/' . $userId)->getValue();
     
-    // 🔥 UPI ID ane Merchant Name banne fetch karya
     $userUpiId     = $userData['upi_id'] ?? ($userData['settings']['upi_id'] ?? '');
     $merchantName  = $userData['merchant_name'] ?? ($userData['settings']['merchant_name'] ?? 'GOKUxFAMAAP');
 
@@ -146,7 +145,7 @@ if ($action === 'create_order') {
     $database->getReference('orders/' . $orderId)->set([
         'user_id'       => $userId,
         'upi_id'        => $userUpiId,
-        'merchant_name' => $merchantName, // 🔥 Order ma save thayo
+        'merchant_name' => $merchantName, 
         'amount'        => $amount,
         'status'        => 'pending',
         'created_at'    => time(),
@@ -156,13 +155,13 @@ if ($action === 'create_order') {
         "success"    => true,
         "order_id"   => $orderId,
         "upi_id"     => $userUpiId,
-        "payee_name" => $merchantName, // 🔥 API Caller ne mokalyu
+        "payee_name" => $merchantName,
     ]);
     exit;
 }
 
 // ─────────────────────────────────────────────────────────
-// 4. VERIFY ORDER
+// 4. VERIFY ORDER  ★ EXPIRY & UTR MATCH LOGIC ADDED ★
 // ─────────────────────────────────────────────────────────
 if ($action === 'verify_order') {
     $orderId = $input['order_id'] ?? '';
@@ -176,11 +175,25 @@ if ($action === 'verify_order') {
     $order = $database->getReference('orders/' . $orderId)->getValue();
     if (!$order) { echo json_encode(["error" => "Invalid Order ID."]); exit; }
 
-    if (in_array($order['status'] ?? '', ['paid', 'completed'], true)) {
+    $status    = $order['status'] ?? 'pending';
+    $createdAt = $order['created_at'] ?? time();
+
+    // 🔥 FIX 1: 10 Minute Expiry Check
+    if ($status === 'expired' || ($status === 'pending' && (time() - $createdAt) > 600)) {
+        if ($status === 'pending') {
+            $database->getReference('orders/' . $orderId . '/status')->set('expired');
+        }
+        echo json_encode(["success" => false, "error" => "Payment link has expired. Please create a new order."]);
+        exit;
+    }
+
+    // 🔥 FIX 2: Already Paid Check
+    if (in_array($status, ['paid', 'completed'], true)) {
         echo json_encode(["success" => true, "message" => "Payment already verified."]);
         exit;
     }
 
+    // 🔥 FIX 3: UTR Lock Check (Double payment prevent)
     $utrLockRef   = 'utr_locks/' . md5($utr);
     $existingLock = $database->getReference($utrLockRef)->getValue();
     if ($existingLock && $existingLock !== $orderId) {
@@ -195,11 +208,11 @@ if ($action === 'verify_order') {
     $matchedAmount = 0;
     $inputUtr      = strtoupper($utr);
 
+    // 🔥 FIX 4: Partial UTR Match
     foreach ($payments as $p) {
         $dbUtr = strtoupper((string)($p['utr'] ?? ''));
         $dbTxn = strtoupper((string)($p['transaction_id'] ?? ''));
         
-        // Partial Match Logic
         $matchUtr = ($dbUtr !== '' && (strpos($dbUtr, $inputUtr) !== false || strpos($inputUtr, $dbUtr) !== false));
         $matchTxn = ($dbTxn !== '' && (strpos($dbTxn, $inputUtr) !== false || strpos($inputUtr, $dbTxn) !== false));
 
@@ -215,11 +228,13 @@ if ($action === 'verify_order') {
         exit;
     }
 
+    // 🔥 FIX 5: Amount Mismatch Check
     if (abs($matchedAmount - (float)$order['amount']) > 0.1) {
         echo json_encode(["success" => false, "error" => "Amount mismatch."]);
         exit;
     }
 
+    // 🔥 SUCCESS: Lock UTR and Update Order
     $database->getReference($utrLockRef)->set($orderId);
     $database->getReference('orders/' . $orderId)->update([
         'status'       => 'paid',
