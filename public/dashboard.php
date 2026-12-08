@@ -6,7 +6,6 @@ require_once __DIR__ . '/../db.php';
 $user = require_auth();
 $uid = $user['uid'];
 
-// Fetch User Data
 $userData = $database->getReference('users/' . $uid)->getValue() ?: [];
 $userApiKey = $userData['api_key'] ?? '';
 $settings = $userData['settings'] ?? [];
@@ -17,7 +16,6 @@ $existingUpi = $settings['upi_id'] ?? ($userData['upi_id'] ?? '');
 $existingMerchant = $settings['merchant_name'] ?? ($userData['merchant_name'] ?? 'GOKUxFAMAAP');
 $isImapConnected = !empty($existingGmail) && !empty($settings['app_password']);
 
-// Fetch Orders
 $ordersData = $database->getReference('orders')->getValue() ?: [];
 $totalRevenue = 0; $totalRequests = 0; $successful = 0; $pending = 0; $expired = 0;
 $userOrders = [];
@@ -43,7 +41,6 @@ uasort($userOrders, function($a, $b) {
 
 $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
 
-// API Key Masking
 $maskedKey = 'Not generated yet';
 if (!empty($userApiKey)) {
     $suffix = substr($userApiKey, -3); 
@@ -57,8 +54,8 @@ if (!empty($userApiKey)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - FamGateway</title>
     
-    <!-- Favicon -->
-    <link rel="icon" type="image/png" href="assets/images/logo.png">
+    <!-- 🔥 FAVICON SET TO G.PNG -->
+    <link rel="icon" type="image/png" href="G.png">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -76,7 +73,6 @@ if (!empty($userApiKey)) {
 </head>
 <body class="flex h-screen overflow-hidden text-slate-800">
 
-    <!-- Desktop Sidebar -->
     <aside class="w-64 bg-[#0f172a] text-slate-300 flex-col h-full hidden lg:flex shrink-0">
         <div class="p-6 flex items-center border-b border-slate-800">
             <img src="assets/images/logo.png" alt="FamGateway" class="h-8 object-contain">
@@ -143,7 +139,6 @@ if (!empty($userApiKey)) {
         </div>
     </aside>
 
-    <!-- Main Content -->
     <main class="flex-1 h-full overflow-y-auto relative flex flex-col min-w-0">
         
         <header class="bg-white border-b px-4 md:px-8 py-4 flex justify-between items-center sticky top-0 z-30">
@@ -161,7 +156,6 @@ if (!empty($userApiKey)) {
         </header>
 
         <div class="p-4 md:p-8 flex-1">
-            
             <!-- VIEW: DASHBOARD -->
             <div id="view-dashboard">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
