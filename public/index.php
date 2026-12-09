@@ -9,7 +9,7 @@ $user = current_user();
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FamGateway - Automated UPI Payment Verification</title>
   
-  <!-- 🔥 FAVICON SET TO G.PNG (Force Cache Clear) -->
+  <!-- FAVICON -->
   <link rel="icon" type="image/png" href="assets/images/G.png?v=4">
   <link rel="shortcut icon" type="image/png" href="assets/images/G.png?v=4">
   <link rel="apple-touch-icon" href="assets/images/G.png?v=4">
@@ -36,29 +36,40 @@ $user = current_user();
     .bg-glow { position: fixed; width: 600px; height: 600px; background: radial-gradient(circle, rgba(37,99,235,0.08) 0%, transparent 70%); top: -200px; right: -200px; z-index: -1; pointer-events: none; }
     .bg-glow-2 { position: fixed; width: 500px; height: 500px; background: radial-gradient(circle, rgba(255,138,0,0.05) 0%, transparent 70%); bottom: -100px; left: -100px; z-index: -1; pointer-events: none; }
 
-    .nav { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+    /* Navbar */
+    .nav { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
     .nav-inner { display: flex; justify-content: space-between; align-items: center; height: 70px; max-width: 1200px; margin: 0 auto; padding: 0 20px; }
     .brand img { height: 35px; object-fit: contain; }
     .links { display: flex; gap: 30px; list-style: none; font-weight: 600; font-size: 14px; color: var(--muted); }
     .links a:hover { color: var(--primary); }
     
-    .btn { padding: 10px 20px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; }
+    .nav-actions { display: flex; align-items: center; gap: 15px; }
+    .btn { padding: 10px 20px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; white-space: nowrap; }
     .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
-    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); }
+    .btn-primary:hover { background: var(--primary-hover); }
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
-    .btn-outline:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn-outline:hover { background: #f1f5f9; }
     
-    .hero { max-width: 1200px; margin: 80px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+    .mobile-menu-btn { display: none; background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text); }
+
+    /* Mobile Menu */
+    .mobile-menu { display: none; position: fixed; top: 70px; left: 0; width: 100%; background: #fff; border-bottom: 1px solid var(--border); padding: 20px; flex-direction: column; gap: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); z-index: 99; }
+    .mobile-menu.active { display: flex; }
+    .mobile-menu a { font-weight: 600; font-size: 16px; color: var(--text); padding: 10px 0; border-bottom: 1px solid var(--border); }
+
+    /* Hero */
+    .hero { max-width: 1200px; margin: 60px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
     .hero-text h1 { font-size: 54px; font-weight: 800; line-height: 1.1; margin-bottom: 20px; letter-spacing: -1.5px; }
     .hero-text h1 span { color: var(--primary); position: relative; display: inline-block; }
     .hero-text h1 span::after { content: ''; position: absolute; width: 100%; height: 8px; background: rgba(37,99,235,0.2); bottom: 5px; left: 0; z-index: -1; }
     .hero-text p { font-size: 18px; color: var(--muted); margin-bottom: 30px; line-height: 1.6; max-width: 480px; }
-    .hero-badges { display: flex; gap: 15px; margin-top: 30px; }
+    .hero-badges { display: flex; gap: 15px; margin-top: 30px; flex-wrap: wrap; }
     .badge { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #166534; background: #dcfce7; padding: 6px 12px; border-radius: 20px; }
     .badge svg { width: 14px; height: 14px; fill: currentColor; }
 
-    .hero-mockup { position: relative; animation: floatMockup 6s ease-in-out infinite; perspective: 1000px; }
-    .mockup-card { background: #fff; border-radius: 20px; width: 100%; max-width: 380px; margin: 0 auto; border: 1px solid var(--border); box-shadow: 0 25px 50px rgba(0,0,0,0.08); overflow: hidden; transform: rotateY(-5deg) rotateX(5deg); transition: transform 0.5s ease; }
+    /* Mockup */
+    .hero-mockup { position: relative; animation: floatMockup 6s ease-in-out infinite; perspective: 1000px; display: flex; justify-content: center; }
+    .mockup-card { background: #fff; border-radius: 20px; width: 100%; max-width: 380px; border: 1px solid var(--border); box-shadow: 0 25px 50px rgba(0,0,0,0.08); overflow: hidden; transform: rotateY(-5deg) rotateX(5deg); transition: transform 0.5s ease; }
     .hero-mockup:hover .mockup-card { transform: rotateY(0deg) rotateX(0deg); }
     .mockup-header { background: #f8fafc; padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
     .mockup-dots { display: flex; gap: 5px; }
@@ -70,86 +81,86 @@ $user = current_user();
     .mockup-body { padding: 25px; text-align: center; }
     .mockup-logo { height: 30px; margin-bottom: 15px; }
     .mockup-amount { font-size: 32px; font-weight: 800; color: var(--text); margin-bottom: 5px; }
-    .mockup-merchant { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 20px; }
     .mockup-qr { width: 140px; height: 140px; margin: 0 auto 15px; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 10px; position: relative; background: #fff; }
     .mockup-qr svg { width: 100%; height: 100%; }
-    .mockup-qr-logo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 3px; border-radius: 6px; width: 30px !important; height: auto !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-    .mockup-scan-text { font-size: 10px; color: var(--primary); font-weight: 700; letter-spacing: 1px; margin-bottom: 15px; }
-    .mockup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 15px; text-align: left; }
-    .mockup-grid-item span { display: block; font-size: 9px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
-    .mockup-grid-item b { font-size: 12px; color: var(--text); }
-    .mockup-timer { color: var(--primary); background: #e0f2fe; padding: 2px 6px; border-radius: 4px; font-size: 10px; display: inline-flex; align-items: center; gap: 3px; }
-    .mockup-input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; margin-bottom: 10px; text-align: left; color: #94a3b8; background: #fff;}
-    .mockup-btn { width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 14px; display: flex; justify-content: center; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(37,99,235,0.2); outline: none; cursor: default; }
-
+    .mockup-qr-logo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 3px; border-radius: 6px; width: 30px !important; height: auto !important; }
+    .mockup-btn { width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 14px; }
     @keyframes floatMockup { 0% { transform: translateY(0px); } 50% { transform: translateY(-15px); } 100% { transform: translateY(0px); } }
 
+    /* Sections */
     .section { padding: 80px 20px; max-width: 1200px; margin: 0 auto; }
     .section-title { text-align: center; font-size: 36px; font-weight: 800; margin-bottom: 15px; letter-spacing: -1px; }
     .section-subtitle { text-align: center; color: var(--muted); font-size: 16px; margin-bottom: 50px; }
 
     .api-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 30px; }
-    .code-box { background: #0f172a; border-radius: 16px; padding: 25px; color: #fff; font-family: monospace; font-size: 14px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+    .code-box { background: #0f172a; border-radius: 16px; padding: 25px; color: #fff; font-family: monospace; font-size: 14px; overflow-x: auto; }
     .code-header { display: flex; justify-content: space-between; color: #94a3b8; font-size: 12px; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid #334155; }
-    .code-box pre { margin: 0; line-height: 1.6; white-space: pre-wrap; }
+    .code-box pre { margin: 0; line-height: 1.6; }
     .code-blue { color: #60a5fa; } .code-orange { color: #f59e0b; } .code-green { color: #10b981; } .code-dim { color: #64748b; }
+    
     .api-features { display: flex; flex-direction: column; gap: 15px; justify-content: center; }
-    .api-feature-item { display: flex; gap: 15px; background: #fff; padding: 20px; border-radius: 16px; border: 1px solid var(--border); transition: 0.3s; }
-    .api-feature-item:hover { box-shadow: 0 10px 30px rgba(0,0,0,0.05); transform: translateX(5px); border-color: var(--primary); }
+    .api-feature-item { display: flex; gap: 15px; background: #fff; padding: 20px; border-radius: 16px; border: 1px solid var(--border); }
     .api-feature-icon { width: 40px; height: 40px; background: #eff6ff; color: var(--primary); border-radius: 10px; display: flex; justify-content: center; align-items: center; font-weight: 800; }
     .api-feature-text h4 { font-size: 16px; margin-bottom: 4px; font-weight: 700; }
     .api-feature-text p { font-size: 13px; color: var(--muted); }
 
     .bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-    .bento-card { background: #fff; padding: 30px; border-radius: 20px; border: 1px solid var(--border); transition: 0.3s; }
-    .bento-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.05); border-color: #cbd5e1; }
+    .bento-card { background: #fff; padding: 30px; border-radius: 20px; border: 1px solid var(--border); }
     .bento-card.large { grid-column: span 2; }
     .bento-icon { width: 45px; height: 45px; background: #f8fafc; border-radius: 12px; display: flex; justify-content: center; align-items: center; margin-bottom: 20px; border: 1px solid var(--border); color: var(--primary);}
-    .bento-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;}
+    .bento-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; }
     .bento-card h3 { font-size: 18px; font-weight: 800; margin-bottom: 10px; }
     .bento-card p { font-size: 14px; color: var(--muted); line-height: 1.6; }
 
     .cta-section { max-width: 1200px; margin: 40px auto 80px; padding: 0 20px; }
-    .cta-box { background: linear-gradient(135deg, #0f172a, #1e293b); border-radius: 30px; padding: 60px 40px; text-align: center; color: #fff; position: relative; overflow: hidden; box-shadow: 0 20px 40px rgba(15,23,42,0.2); }
-    .cta-box::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(59,130,246,0.2) 0%, transparent 60%); animation: rotateGlow 10s linear infinite; }
-    @keyframes rotateGlow { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    .cta-box h2 { font-size: 36px; font-weight: 800; margin-bottom: 15px; position: relative; z-index: 1; }
-    .cta-box p { font-size: 16px; color: #cbd5e1; margin-bottom: 30px; position: relative; z-index: 1; }
-    .cta-box .btn { position: relative; z-index: 1; font-size: 16px; padding: 14px 30px; }
+    .cta-box { background: linear-gradient(135deg, #0f172a, #1e293b); border-radius: 30px; padding: 60px 20px; text-align: center; color: #fff; }
+    .cta-box h2 { font-size: 36px; font-weight: 800; margin-bottom: 15px; }
+    .cta-box p { font-size: 16px; color: #cbd5e1; margin-bottom: 30px; }
+    .cta-box .btn { font-size: 16px; padding: 14px 30px; }
 
     footer { background: #fff; border-top: 1px solid var(--border); padding: 60px 20px 30px; }
     .foot-grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; }
-    .foot-brand p { color: var(--muted); font-size: 14px; margin-top: 15px; line-height: 1.6; max-width: 300px; }
+    .foot-brand p { color: var(--muted); font-size: 14px; margin-top: 15px; line-height: 1.6; }
     .social-links { display: flex; gap: 12px; margin-top: 20px; }
-    .social-links a { width: 38px; height: 38px; border-radius: 50%; background: #f1f5f9; display: flex; justify-content: center; align-items: center; color: var(--muted); transition: all 0.3s ease; border: 1px solid var(--border); }
-    .social-links a:hover { background: var(--primary); color: #fff; border-color: var(--primary); transform: translateY(-3px); }
+    .social-links a { width: 38px; height: 38px; border-radius: 50%; background: #f1f5f9; display: flex; justify-content: center; align-items: center; color: var(--muted); border: 1px solid var(--border); }
     .foot-col b { display: block; font-size: 14px; font-weight: 800; margin-bottom: 15px; }
-    .foot-col a { display: block; font-size: 14px; color: var(--muted); margin-bottom: 10px; transition: 0.2s; }
-    .foot-col a:hover { color: var(--primary); }
+    .foot-col a { display: block; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
     .legal { max-width: 1200px; margin: 40px auto 0; padding-top: 20px; border-top: 1px solid var(--border); text-align: center; color: var(--muted); font-size: 13px; }
 
-    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(8px); z-index: 9999; display: none; opacity: 0; transition: opacity 0.3s; justify-content: center; align-items: center; padding: 20px;}
-    .modal-overlay.active { display: flex; opacity: 1; }
-    .modal-content { background: #fff; border-radius: 24px; max-width: 450px; width: 100%; padding: 30px; box-shadow: 0 25px 50px rgba(0,0,0,0.15); transform: scale(0.95); transition: transform 0.3s; max-height: 90vh; overflow-y: auto; position: relative;}
-    .modal-overlay.active .modal-content { transform: scale(1); }
-    .modal-close { position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; justify-content: center; align-items: center; font-weight: bold; color: var(--muted);}
-    .modal-btn { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; font-family: inherit;}
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(8px); z-index: 9999; display: none; justify-content: center; align-items: center; padding: 20px;}
+    .modal-overlay.active { display: flex; }
+    .modal-content { background: #fff; border-radius: 24px; max-width: 450px; width: 100%; padding: 30px; position: relative; text-align: center; }
+    .modal-close { position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-weight: bold; }
+    .modal-btn { width: 100%; padding: 14px; background: #fff; color: #111; border: 1px solid var(--border); border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; }
 
+
+    /* 🔥 MOBILE RESPONSIVE FIXES 🔥 */
     @media (max-width: 900px) {
-        .hero { grid-template-columns: 1fr; gap: 40px; text-align: center; }
-        .hero-text p { margin: 0 auto 30px; }
+        .nav-actions { display: none; } /* Hide desktop buttons */
+        .mobile-menu-btn { display: block; } /* Show hamburger */
+        
+        .hero { grid-template-columns: 1fr; text-align: center; margin: 40px auto; gap: 30px; }
+        .hero-text h1 { font-size: 38px; letter-spacing: -1px; }
+        .hero-text p { margin: 0 auto 30px; font-size: 16px; }
         .hero-badges { justify-content: center; }
+        
+        .hero-actions { flex-direction: column; width: 100%; gap: 10px; }
+        .hero-actions .btn { width: 100%; padding: 16px; }
+        
         .api-grid { grid-template-columns: 1fr; }
         .bento-grid { grid-template-columns: 1fr; }
         .bento-card.large { grid-column: span 1; }
+        
         .foot-grid { grid-template-columns: 1fr 1fr; }
         .foot-brand { grid-column: span 2; }
     }
+
     @media (max-width: 600px) {
-        .nav-inner .links { display: none; }
-        .hero-text h1 { font-size: 40px; }
+        .section-title { font-size: 28px; }
         .foot-grid { grid-template-columns: 1fr; }
         .foot-brand { grid-column: span 1; }
+        .cta-box h2 { font-size: 28px; }
     }
   </style>
 </head>
@@ -161,16 +172,17 @@ $user = current_user();
 <header class="nav">
   <div class="nav-inner">
     <a class="brand" href="index.php">
-      <!-- 🔥 LOGO.PNG (Navbar) -->
       <img src="assets/images/logo.png" alt="FamGateway">
     </a>
     
+    <!-- Desktop Links -->
     <ul class="links">
       <li><a href="javascript:void(0)">API</a></li>
       <li><a href="javascript:void(0)">Features</a></li>
     </ul>
     
-    <div class="nav-actions" style="display: flex; align-items: center; gap: 15px;">
+    <!-- Desktop Actions -->
+    <div class="nav-actions">
       <?php if ($user): ?>
         <a href="dashboard.php" class="btn btn-primary">Go to Dashboard</a>
         <button onclick="logout()" class="btn btn-outline" style="color: #ef4444; border-color: #fca5a5;">Logout</button>
@@ -179,8 +191,26 @@ $user = current_user();
         <button onclick="openLoginModal()" class="btn btn-primary">Get API key</button>
       <?php endif; ?>
     </div>
+
+    <!-- Mobile Hamburger -->
+    <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
   </div>
 </header>
+
+<!-- Mobile Menu Dropdown -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="javascript:void(0)">API</a>
+  <a href="javascript:void(0)">Features</a>
+  <?php if ($user): ?>
+    <a href="dashboard.php" style="color: var(--primary);">Go to Dashboard</a>
+    <a href="javascript:void(0)" onclick="logout()" style="color: #ef4444;">Logout</a>
+  <?php else: ?>
+    <a href="javascript:void(0)" onclick="openLoginModal()">Sign in</a>
+    <a href="javascript:void(0)" onclick="openLoginModal()" style="color: var(--primary);">Get API key</a>
+  <?php endif; ?>
+</div>
 
 <main>
 <section class="hero">
@@ -192,13 +222,13 @@ $user = current_user();
     <h1>Know when <br><span>UPI payments</span> arrive.</h1>
     <p>FamGateway reads your FamApp payment emails via IMAP, extracts the UTR and amount, stores everything securely, and triggers webhooks to your server.</p>
     
-    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+    <div class="hero-actions" style="display: flex; gap: 15px; flex-wrap: wrap; justify-content: center;">
       <?php if ($user): ?>
-        <a href="dashboard.php" class="btn btn-primary" style="padding: 16px 32px; font-size: 16px;">Go to Dashboard</a>
+        <a href="dashboard.php" class="btn btn-primary">Go to Dashboard</a>
       <?php else: ?>
-        <button onclick="openLoginModal()" class="btn btn-primary" style="padding: 16px 32px; font-size: 16px;">Start for free</button>
+        <button onclick="openLoginModal()" class="btn btn-primary">Start for free</button>
       <?php endif; ?>
-      <a href="javascript:void(0)" class="btn btn-outline" style="padding: 16px 32px; font-size: 16px;">Read API Docs</a>
+      <a href="javascript:void(0)" class="btn btn-outline">Read API Docs</a>
     </div>
     
     <div class="hero-badges">
@@ -219,7 +249,7 @@ $user = current_user();
         <img src="assets/images/logo.png" class="mockup-logo" alt="Logo">
         <div style="font-size: 10px; color: #64748b; font-weight: 700; letter-spacing: 0.5px;">ORDER TOTAL</div>
         <div class="mockup-amount">₹10 <span style="font-size: 14px; color: #64748b;">INR</span></div>
-        <div class="mockup-merchant">Paying to GOKUXFAM</div>
+        <div class="mockup-merchant" style="font-size: 12px; color: #64748b; font-weight: 600; margin-bottom: 20px;">Paying to GOKUXFAM</div>
         
         <div class="mockup-qr">
           <svg viewBox="0 0 100 100">
@@ -229,19 +259,14 @@ $user = current_user();
           <img src="assets/images/upi.png" class="mockup-qr-logo" alt="UPI">
         </div>
         
-        <div class="mockup-scan-text">SCAN WITH ANY UPI APP</div>
+        <div style="font-size: 10px; color: var(--primary); font-weight: 700; letter-spacing: 1px; margin-bottom: 15px;">SCAN WITH ANY UPI APP</div>
         
-        <div class="mockup-grid">
-           <div class="mockup-grid-item"><span>MERCHANT</span><b>GOKUXFAM</b></div>
-           <div class="mockup-grid-item"><span>UPI ID</span><b>Goku@fam</b></div>
-           <div class="mockup-grid-item"><span>EXPIRES IN</span><span class="mockup-timer">08:52</span></div>
-           <div class="mockup-grid-item"><span>ORDER ID</span><b>ORD_B53B86</b></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 15px; text-align: left;">
+           <div><span style="display: block; font-size: 9px; color: var(--muted); font-weight: 700;">MERCHANT</span><b style="font-size: 12px;">GOKUXFAM</b></div>
+           <div><span style="display: block; font-size: 9px; color: var(--muted); font-weight: 700;">UPI ID</span><b style="font-size: 12px;">Goku@fam</b></div>
         </div>
 
-        <div class="mockup-input">ENTER UTR / TRANSACTION ID</div>
-        
         <button class="mockup-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
           Verify Payment
         </button>
       </div>
@@ -336,11 +361,11 @@ $user = current_user();
       <a class="brand" href="index.php">
         <img src="assets/images/logo.png" alt="FamGateway" style="height: 35px;">
       </a>
-      <p>Automated UPI payment verification for developers. Reads FamApp emails, verifies UTRs, fires webhooks.</p>
+      <p style="margin-top: 15px;">Automated UPI payment verification for developers. Reads FamApp emails, verifies UTRs, fires webhooks.</p>
       <div class="social-links">
-        <a href="https://instagram.com/wtfmeet12" target="_blank" title="Instagram"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg></a>
-        <a href="https://www.youtube.com/@GOKUXDEV" target="_blank" title="YouTube"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a>
-        <a href="https://t.me/+0g_P9fTed-UxZmQ9" target="_blank" title="Telegram"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></a>
+        <a href="https://instagram.com/wtfmeet12" target="_blank"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg></a>
+        <a href="https://www.youtube.com/@GOKUXDEV" target="_blank"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a>
+        <a href="https://t.me/+0g_P9fTed-UxZmQ9" target="_blank"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></a>
       </div>
     </div>
     <div class="foot-col">
@@ -368,21 +393,16 @@ $user = current_user();
 
 <!-- Login Modal -->
 <div id="loginModal" class="modal-overlay">
-  <div class="modal-content" style="text-align: center;">
+  <div class="modal-content">
     <button class="modal-close" onclick="closeLoginModal()">✕</button>
     <div style="width: 60px; height: 60px; background: #eff6ff; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin: 0 auto 20px; color: var(--primary);">
       <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
     </div>
     <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 10px;">Welcome Back</h2>
-    <p style="color: var(--muted); font-size: 14px; margin-bottom: 25px;">Sign in with Google to access your dashboard, generate API keys, and connect your Gmail.</p>
+    <p style="color: var(--muted); font-size: 14px; margin-bottom: 25px;">Sign in with Google to access your dashboard.</p>
     
-    <button id="googleLoginBtn" onclick="doGoogleLogin()" class="modal-btn" style="background: #fff; color: #111; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
-      <svg width="20" height="20" viewBox="0 0 48 48">
-        <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.7 9.5 24 9.5z"/>
-        <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.2-.4-4.7H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 6.6-9.6 6.6-16.9z"/>
-        <path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.3.8-4.7l-7.8-6.1C1 16.7 0 20.2 0 24s1 7.3 2.6 10.8l7.8-6.1z"/>
-        <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.6 2.2-8.7 2.2-6.3 0-11.7-3.9-13.6-9.8l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/>
-      </svg>
+    <button id="googleLoginBtn" onclick="doGoogleLogin()" class="modal-btn">
+      <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.2-.4-4.7H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 6.6-9.6 6.6-16.9z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.3.8-4.7l-7.8-6.1C1 16.7 0 20.2 0 24s1 7.3 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.6 2.2-8.7 2.2-6.3 0-11.7-3.9-13.6-9.8l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
       Continue with Google
     </button>
   </div>
@@ -440,6 +460,7 @@ $user = current_user();
     function openLoginModal() { document.getElementById('loginModal').classList.add('active'); }
     function closeLoginModal() { document.getElementById('loginModal').classList.remove('active'); }
     function logout() { fetch('/logout.php', { method: 'POST' }).then(() => window.location.href = '/'); }
+    function toggleMobileMenu() { document.getElementById('mobileMenu').classList.toggle('active'); }
 </script>
 
 </body>
