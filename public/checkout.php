@@ -97,7 +97,10 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
         .container.expired .expired-overlay { display: flex; }
         
         .header { padding: 15px 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
-        .brand img { height: 45px; }
+        
+        /* 🔥 લોગો માટેનું સ્ટાઇલ */
+        .brand img { height: 45px; object-fit: contain; margin-bottom: 10px; }
+        
         .order-total-label { font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; margin-top: 10px;}
         .order-total-amount { font-size: 32px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 5px; }
         .order-total-amount span { font-size: 14px; color: #64748b; font-weight: 600; }
@@ -125,8 +128,10 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
 
 <div class="container" id="mainContainer">
     <div class="header">
-        <!-- જો તમારી પાસે લોગો હોય તો અહીં <img> ટેગ મૂકો, નહીંતર આ લખાણ રહેવા દો -->
-        <div class="brand" style="font-size: 20px; font-weight: 800; color: #2563eb;">FamGateway</div>
+        <!-- 🔥 અહીં તમારો લોગો પાછો આવી ગયો છે -->
+        <div class="brand">
+            <img src="assets/images/logo.png" alt="FamGateway Logo">
+        </div>
         <div class="order-total-label">ORDER TOTAL</div>
         <div class="order-total-amount">₹<?= htmlspecialchars($amount) ?> <span>INR</span></div>
     </div>
@@ -135,6 +140,8 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
         <div class="qr-wrapper">
             <div class="qr-container">
                 <div id="qrcode"></div>
+                <!-- અહીં UPI નો લોગો છે (જો તમારી પાસે upi.png હોય તો) -->
+                <div class="upi-logo-overlay"><img src="assets/images/upi.png" alt="UPI"></div>
             </div>
         </div>
         <div class="scan-text">SCAN WITH ANY UPI APP</div>
@@ -149,7 +156,6 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
         <div class="input-group">
             <label class="input-label">UTR / Transaction ID</label>
             <div class="input-wrapper">
-                <!-- અહીં સિક્યોરિટી માટે નાનું લોક આઇકન છે -->
                 <svg class="input-icon" viewBox="0 0 24 24"><path d="M12 2C9.243 2 7 4.243 7 7v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7c0-2.757-2.243-5-5-5zM9 7c0-1.654 1.346-3 3-3s3 1.346 3 3v3H9V7zm9 13H6v-8h12v8z"/></svg>
                 <input type="text" id="utrInput" placeholder="Enter 12 digit UTR" autocomplete="off" style="text-transform: uppercase;">
             </div>
@@ -230,7 +236,6 @@ $upiUri = "upi://pay?pa=" . urlencode($upi_id) . "&pn=" . urlencode($merchant_na
         btn.innerText = "Checking...";
 
         try {
-            // ધ્યાન રાખો: તમારી જૂની API ફાઇલ api.php વાપરે છે. 
             const res = await fetch('/api.php?action=verify_order', {
                 method: 'POST', 
                 headers: {'Content-Type': 'application/json'},
