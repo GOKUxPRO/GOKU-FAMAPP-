@@ -1,4 +1,8 @@
 <?php
+// 🔥 બધા PHP એરર્સ છુપાવો જેથી JSON ફોર્મેટ ના બગડે
+error_reporting(0);
+ini_set('display_errors', 0);
+
 require_once __DIR__ . '/../src/auth.php';
 header('Content-Type: application/json');
 
@@ -12,6 +16,10 @@ $data    = json_decode(file_get_contents('php://input'), true);
 $idToken = $data['idToken'] ?? '';
 
 try {
+    if (empty($idToken)) {
+        throw new Exception('No token provided');
+    }
+
     $claims = verify_firebase_id_token($idToken);
     $uid     = $claims['sub'];
     $email   = $claims['email'] ?? null;
@@ -41,7 +49,10 @@ try {
     }
 
     start_session();
-    session_regenerate_id(true);
+    // જો હેડર્સ પહેલેથી સેન્ડ ના થયા હોય તો જ સેશન રીજનરેટ કરો
+    if (!headers_sent()) {
+        session_regenerate_id(true);
+    }
     $_SESSION['user'] = $user;
 
     echo json_encode(['ok' => true, 'user' => $user]);
