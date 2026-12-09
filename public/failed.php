@@ -27,7 +27,6 @@ if (!$order) {
         p { color: #94a3b8; margin: 0 0 20px; font-size: 14px; }
         .details { background: #0f172a; border-radius: 12px; padding: 15px; text-align: left; margin-bottom: 20px; }
         .row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }
-        .row:last-child { margin-bottom: 0; }
         .row span:first-child { color: #94a3b8; }
         .row span:last-child { color: #fff; font-weight: 600; font-family: monospace; }
         .btn { display: inline-block; background: #ef4444; color: white; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; width: 100%; transition: 0.2s; }
@@ -41,12 +40,10 @@ if (!$order) {
         </div>
         <h1>Payment Failed</h1>
         <p>માફ કરશો, તમારું પેમેન્ટ પૂર્ણ થઈ શક્યું નથી. (ટાઈમ આઉટ અથવા ફેલ).</p>
-        
         <div class="details">
             <div class="row"><span>Order ID</span><span><?= htmlspecialchars($orderId) ?></span></div>
             <div class="row"><span>Amount</span><span>₹<?= htmlspecialchars($order['amount']) ?></span></div>
         </div>
-
         <a href="/" class="btn">Try Again</a>
     </div>
 </body>
