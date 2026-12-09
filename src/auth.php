@@ -1,10 +1,17 @@
 <?php
+// બધા PHP એરર્સ છુપાવો
+error_reporting(0);
+ini_set('display_errors', 0);
+
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 
+/**
+ * Firebase ID token વેરિફાય કરવા માટેનું ફંક્શન (X.509 સર્ટિફિકેટ સાથે)
+ */
 function verify_firebase_id_token(string $idToken): array {
     $projectId = FIREBASE_PROJECT_ID;
 
@@ -61,3 +68,42 @@ function verify_firebase_id_token(string $idToken): array {
 
     return $decoded;
 }
+
+/**
+ * સેશન શરૂ કરવા માટે
+ */
+function start_session(): void {
+    if (session_status() === PHP_SESSION_NONE) {
+        if (!headers_sent()) {
+            session_set_cookie_params([
+                'httponly' => true,
+                'secure'   => !empty($_SERVER['HTTPS']),
+                'samesite' => 'Lax',
+            ]);
+        }
+        session_start();
+    }
+}
+
+/**
+ * હાલનો લોગિન થયેલો યુઝર મેળવવા માટે
+ */
+function current_user(): ?array {
+    start_session();
+    return $_SESSION['user'] ?? null;
+}
+
+/**
+ * API કે પેજને પ્રોટેક્ટ કરવા માટે (જો લોગિન ના હોય તો 401 એરર આપશે)
+ */
+function require_auth(): array {
+    $user = current_user();
+    if (!$user) {
+        http_response_code(401);
+        header('Content-Type: application/json');
+        echo json_encode(['error' => 'Unauthorized', 'login' => '/login.html']);
+        exit;
+    }
+    return $user;
+}
+// અંતે ?> મૂકવાની જરૂર નથી
