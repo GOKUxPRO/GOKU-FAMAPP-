@@ -3,15 +3,15 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Firebase\JWT\JWT;
+use Firebase\JWT\Key;   // 🔥 આ લાઇન ખૂટતી હતી, જેના કારણે "Class Key not found" એરર આવતી હતી
 use Firebase\JWT\JWK;
 
-// JWT હેડર મેળવવા માટેનું ફંક્શન (તમારા ફિક્સ સાથે)
+// JWT હેડર મેળવવા માટેનું ફંક્શન (base64 padding ફિક્સ સાથે)
 function get_jwt_header(string $token): array {
     $parts = explode('.', $token);
     if (count($parts) !== 3) throw new Exception('Invalid JWT format');
     
     $headerB64 = $parts[0];
-    // 🔥 base64 padding ફિક્સ
     $headerB64 .= str_repeat('=', (4 - strlen($headerB64) % 4) % 4); 
     $header = json_decode(base64_decode(strtr($headerB64, '-_', '+/')), true);
     
@@ -53,7 +53,7 @@ function verify_firebase_id_token(string $idToken): array {
 }
 
 /**
- * 🔥 નવું: HMAC કૂકી બનાવવા માટે (લોગિન વખતે વપરાશે)
+ * 🔥 HMAC કૂકી બનાવવા માટે (લોગિન વખતે વપરાશે)
  */
 function create_auth_cookie(array $user): void {
     $secret = defined('ENCRYPTION_KEY') ? ENCRYPTION_KEY : 'gokuxfam_super_secret_key_1234567890';
@@ -65,7 +65,6 @@ function create_auth_cookie(array $user): void {
     ]);
     
     $encodedPayload = base64_encode($payload);
-    // HMAC સિگ્નેચર બનાવો
     $signature = hash_hmac('sha256', $encodedPayload, $secret);
     $cookieValue = $encodedPayload . '.' . $signature;
 
