@@ -1,5 +1,4 @@
 <?php
-// 🔥 બધા PHP એરર્સ છુપાવો જેથી JSON ફોર્મેટ ના બગડે
 error_reporting(0);
 ini_set('display_errors', 0);
 
@@ -49,7 +48,6 @@ try {
     }
 
     start_session();
-    // જો હેડર્સ પહેલેથી સેન્ડ ના થયા હોય તો જ સેશન રીજનરેટ કરો
     if (!headers_sent()) {
         session_regenerate_id(true);
     }
