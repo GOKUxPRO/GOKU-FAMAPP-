@@ -1,4 +1,5 @@
 <?php
+// 🔥 બધા PHP એરર્સ છુપાવો જેથી JSON ફોર્મેટ ના બગડે
 error_reporting(0);
 ini_set('display_errors', 0);
 
@@ -53,8 +54,12 @@ try {
     }
     $_SESSION['user'] = $user;
 
+    // 🔥 ફક્ત સાચો JSON જ પાછો આપો
     echo json_encode(['ok' => true, 'user' => $user]);
+    exit;
+
 } catch (Throwable $e) {
     http_response_code(401);
     echo json_encode(['error' => $e->getMessage()]);
+    exit;
 }
