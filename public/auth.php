@@ -1,5 +1,5 @@
 <?php
-// 🔥 બધા PHP એરર્સ છુપાવો જેથી JSON ફોર્મેટ ના બગડે
+// 🔥 બધા PHP એરર્સ છુપાવો જેથી ગુજરાતી કે અંગ્રેજી વોર્નિંગ સ્ક્રીન પર ના આવે
 error_reporting(0);
 ini_set('display_errors', 0);
 
@@ -34,6 +34,7 @@ try {
         'lastLogin' => time(),
     ];
 
+    // ડેટાબેઝમાં યુઝર સેવ કરો
     if (defined('FIREBASE_DB_URL') && FIREBASE_DB_URL) {
         $url = rtrim(FIREBASE_DB_URL, '/') . '/users/' . rawurlencode($uid) . '.json';
         $ch  = curl_init($url);
@@ -54,12 +55,8 @@ try {
     }
     $_SESSION['user'] = $user;
 
-    // 🔥 ફક્ત સાચો JSON જ પાછો આપો
     echo json_encode(['ok' => true, 'user' => $user]);
-    exit;
-
 } catch (Throwable $e) {
     http_response_code(401);
     echo json_encode(['error' => $e->getMessage()]);
-    exit;
 }
