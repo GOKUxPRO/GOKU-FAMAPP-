@@ -16,6 +16,10 @@ $existingUpi = $settings['upi_id'] ?? ($userData['upi_id'] ?? '');
 $existingMerchant = $settings['merchant_name'] ?? ($userData['merchant_name'] ?? 'GOKUxFAMAAP');
 $isImapConnected = !empty($existingGmail) && !empty($settings['app_password']);
 
+// 🔥 NEW: Webhook Details Fetch
+$existingWebhookUrl = $userData['webhook_url'] ?? '';
+$existingWebhookSecret = $userData['webhook_secret'] ?? '';
+
 $ordersData = $database->getReference('orders')->getValue() ?: [];
 $totalRevenue = 0; $totalRequests = 0; $successful = 0; $pending = 0; $expired = 0;
 $userOrders = [];
@@ -54,7 +58,6 @@ if (!empty($userApiKey)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - FamGateway</title>
     
-    <!-- 🔥 FAVICON SET TO G.PNG -->
     <link rel="icon" type="image/png" href="assets/images/G.png?v=4">
     <link rel="shortcut icon" type="image/png" href="assets/images/G.png?v=4">
     <link rel="apple-touch-icon" href="assets/images/G.png?v=4">
@@ -78,7 +81,6 @@ if (!empty($userApiKey)) {
     <!-- Desktop Sidebar -->
     <aside class="w-64 bg-[#0f172a] text-slate-300 flex-col h-full hidden lg:flex shrink-0">
         <div class="p-6 flex items-center border-b border-slate-800">
-            <!-- 🔥 LOGO.PNG (Sidebar) -->
             <img src="assets/images/logo.png" alt="FamGateway" class="h-8 object-contain">
         </div>
         
@@ -451,6 +453,48 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
+            <!-- VIEW: WEBHOOKS (UPDATED) -->
+            <div id="view-webhooks" class="hidden">
+                <div class="mb-6">
+                    <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Webhooks</h1>
+                    <p class="text-sm text-slate-500">Receive real-time HTTP notifications when a payment is successful.</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border shadow-sm p-5 md:p-8 max-w-3xl">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3 border-b pb-4">
+                        <div>
+                            <h3 class="font-bold text-base text-slate-800">Webhook Endpoint</h3>
+                            <p class="text-xs text-slate-500">HMAC signed POST requests</p>
+                        </div>
+                        <span id="webhookStatusBadge" class="<?= $existingWebhookUrl ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' ?> border text-xs font-bold px-3 py-1 rounded-full">
+                            <?= $existingWebhookUrl ? 'Active' : 'Not Configured' ?>
+                        </span>
+                    </div>
+
+                    <form id="webhookForm" onsubmit="saveWebhook(event)">
+                        <div class="mb-4">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Webhook URL (HTTPS only)</label>
+                            <input type="url" id="webhookUrl" required value="<?= htmlspecialchars($existingWebhookUrl) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="https://your-server.com/webhook">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Signing Secret (Auto-generated if empty)</label>
+                            <input type="text" id="webhookSecret" value="<?= htmlspecialchars($existingWebhookSecret) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="whsec_...">
+                            <p class="text-[10px] text-slate-500 mt-1">Use this secret to verify the X-Webhook-Signature header.</p>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row justify-end mt-6 border-t pt-4 gap-3">
+                            <button type="button" onclick="testWebhook()" id="testWebhookBtn" class="bg-slate-100 text-slate-700 border border-slate-300 px-6 py-2 rounded-lg text-xs font-bold shadow-sm hover:bg-slate-200 flex items-center justify-center gap-2 transition <?= empty($existingWebhookUrl) ? 'opacity-50 cursor-not-allowed' : '' ?>" <?= empty($existingWebhookUrl) ? 'disabled' : '' ?>>
+                                Send Test Webhook
+                            </button>
+                            <button type="submit" id="saveWebhookBtn" class="bg-[#2563eb] text-white px-6 py-2 rounded-lg text-xs font-bold shadow hover:bg-blue-700 flex items-center justify-center gap-2 transition">
+                                Save Webhook
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
             <!-- VIEW: INTEGRATIONS -->
             <div id="view-integrations" class="hidden">
                 <div class="mb-6">
@@ -503,7 +547,6 @@ if (!empty($userApiKey)) {
             <div id="view-support" class="hidden"><h1 class="text-xl font-bold mb-4">Support</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
             <div id="view-documentation" class="hidden"><h1 class="text-xl font-bold mb-4">Documentation</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
             <div id="view-status" class="hidden"><h1 class="text-xl font-bold mb-4">System Status</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">All systems operational.</div></div>
-            <div id="view-webhooks" class="hidden"><h1 class="text-xl font-bold mb-4">Webhooks</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">No webhooks configured.</div></div>
             <div id="view-profile" class="hidden"><h1 class="text-xl font-bold mb-4">Profile</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Profile Settings.</div></div>
         </div>
     </main>
@@ -726,6 +769,66 @@ if (!empty($userApiKey)) {
         function copyGeneratedLink() {
             navigator.clipboard.writeText(document.getElementById('generatedLinkText').innerText);
             showToast('Payment link copied!');
+        }
+
+        // 🔥 NEW: WEBHOOK SAVE FUNCTION
+        async function saveWebhook(e) {
+            e.preventDefault();
+            const btn = document.getElementById('saveWebhookBtn');
+            btn.innerText = 'Saving...'; btn.disabled = true;
+            
+            const data = {
+                webhook_url: document.getElementById('webhookUrl').value,
+                webhook_secret: document.getElementById('webhookSecret').value
+            };
+
+            try {
+                const res = await fetch('/api/save_webhook.php', { 
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify(data) 
+                });
+                const result = await res.json();
+                
+                if(result.ok) {
+                    showToast('Webhook saved successfully!');
+                    document.getElementById('webhookSecret').value = result.secret;
+                    document.getElementById('testWebhookBtn').disabled = false;
+                    document.getElementById('testWebhookBtn').classList.remove('opacity-50', 'cursor-not-allowed');
+                    
+                    // Update Badge UI
+                    const badge = document.getElementById('webhookStatusBadge');
+                    badge.className = 'bg-emerald-100 text-emerald-700 border-emerald-200 border text-xs font-bold px-3 py-1 rounded-full';
+                    badge.innerText = 'Active';
+                } else {
+                    showToast(result.error || 'Failed to save webhook', 'error');
+                }
+            } catch(err) {
+                showToast('Network error', 'error');
+            } finally {
+                btn.innerText = 'Save Webhook'; btn.disabled = false;
+            }
+        }
+
+        // 🔥 NEW: WEBHOOK TEST FUNCTION
+        async function testWebhook() {
+            const btn = document.getElementById('testWebhookBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = 'Sending...'; btn.disabled = true;
+            
+            try {
+                const res = await fetch('/api/test_webhook.php', { method: 'POST' });
+                const data = await res.json();
+                
+                if (data.ok) {
+                    showToast(`Webhook delivered! (HTTP ${data.status})`);
+                } else {
+                    showToast(`Failed: ${data.error || 'Unknown error'}`, 'error');
+                }
+            } catch (e) {
+                showToast('Network error while testing webhook', 'error');
+            } finally {
+                btn.innerHTML = originalText; btn.disabled = false;
+            }
         }
     </script>
 </body>
