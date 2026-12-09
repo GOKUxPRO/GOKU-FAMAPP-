@@ -1,48 +1,26 @@
 <?php
-error_reporting(0);
-ini_set('display_errors', 0);
-
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Firebase\JWT\JWT;
-use Firebase\JWT\Key;
+use Firebase\JWT\JWK;
 
 function verify_firebase_id_token(string $idToken): array {
     $projectId = FIREBASE_PROJECT_ID;
 
-    $keysUrl = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+    // Google ના પબ્લિક કીસ ફેચ કરો (JWK ફોર્મેટમાં)
+    $keysUrl  = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
     $keysJson = @file_get_contents($keysUrl);
     if (!$keysJson) {
         throw new Exception('Google public keys fetch failed');
     }
-    $certs = json_decode($keysJson, true);
-    if (!is_array($certs)) {
-        throw new Exception('Invalid JSON received from Google');
-    }
+    
+    $keys = JWK::parseKeySet(json_decode($keysJson, true));
 
-    $tokenParts = explode('.', $idToken);
-    if (count($tokenParts) !== 3) {
-        throw new Exception('Invalid JWT structure');
-    }
-    $header = json_decode(base64_decode(strtr($tokenParts[0], '-_', '+/')), true);
-    if (empty($header['kid'])) {
-        throw new Exception('JWT header does not contain a valid kid');
-    }
+    // ટોકન ડીકોડ કરો
+    $decoded = (array) JWT::decode($idToken, $keys);
 
-    $kid = $header['kid'];
-    if (!isset($certs[$kid])) {
-        throw new Exception('No matching public key found for the token');
-    }
-    $certificate = $certs[$kid];
-
-    $publicKey = openssl_pkey_get_public($certificate);
-    if (!$publicKey) {
-        throw new Exception('Failed to parse public key from X.509 certificate');
-    }
-
-    $decoded = (array) JWT::decode($idToken, new Key($publicKey, 'RS256'));
-
+    // સિક્યોરિટી ચેક્સ
     if (($decoded['aud'] ?? '') !== $projectId) {
         throw new Exception('Invalid audience');
     }
