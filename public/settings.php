@@ -10,13 +10,14 @@ curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 $userData = json_decode(curl_exec($ch), true);
 curl_close($ch);
 
-// Safety check
 $settings = $userData['settings'] ?? [];
-$existingGmail = $settings['gmail'] ?? ($userData['email'] ?? '');
-$existingUpi = $settings['upi_id'] ?? ($userData['upi_id'] ?? '');
-$existingMerchant = $settings['merchant_name'] ?? ($userData['merchant_name'] ?? 'GOKUxFAMAAP');
-$hasPassword = !empty($settings['app_password']) || !empty($userData['app_password']);
-$existingApiKey = $userData['api_key'] ?? '';
+$existingGmail         = $settings['gmail']          ?? ($userData['email']          ?? '');
+$existingUpi           = $settings['upi_id']         ?? ($userData['upi_id']         ?? '');
+$existingMerchant      = $settings['merchant_name']  ?? ($userData['merchant_name']  ?? 'GOKUxFAMAAP');
+$hasPassword           = !empty($settings['app_password']) || !empty($userData['app_password']);
+$existingApiKey        = $userData['api_key'] ?? '';
+$existingWebhookUrl    = $settings['webhook_url']    ?? ($userData['webhook_url']    ?? '');
+$existingWebhookSecret = $settings['webhook_secret'] ?? ($userData['webhook_secret'] ?? '');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -42,8 +43,9 @@ $existingApiKey = $userData['api_key'] ?? '';
         .btn-purple:hover { background: #4f46e5; }
         .btn-back { background: #475569; margin-top: 15px; }
         .btn-back:hover { background: #334155; }
-        
-        /* Payment Link Styles */
+        .btn-indigo { background: #6366f1; margin-top: 8px; }
+        .btn-indigo:hover { background: #4f46e5; }
+
         .link-generator-box { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); padding: 15px; border-radius: 10px; margin-top: 15px; }
         .input-group { display: flex; gap: 10px; margin-bottom: 15px; }
         .input-group input { margin: 0; flex: 1; }
@@ -70,8 +72,21 @@ $existingApiKey = $userData['api_key'] ?? '';
             <label>Merchant Name (Payment Page par dekhashe)</label>
             <input type="text" id="merchant_name" placeholder="e.g. GOKUxFAMAAP" value="<?= htmlspecialchars($existingMerchant) ?>" required>
 
+            <!-- 🔥 WEBHOOK FIELDS -->
+            <label>Webhook URL (optional)</label>
+            <input type="url" id="webhook_url" placeholder="https://your-server.com/webhook" value="<?= htmlspecialchars($existingWebhookUrl) ?>">
+            <small style="color:#94a3b8; display:block; margin-top:-10px; margin-bottom:10px;">Payment success thay tyare ahinya HMAC signed POST thase.</small>
+
+            <label>Webhook Secret (auto-generate if empty)</label>
+            <input type="text" id="webhook_secret" placeholder="whsec_..." value="<?= htmlspecialchars($existingWebhookSecret) ?>">
+
             <button type="submit" id="saveBtn">Save & Connect</button>
         </form>
+
+        <button type="button" id="testWebhookBtn" class="btn-indigo">
+            🔔 Test Webhook
+        </button>
+
         <div id="status" class="status"></div>
 
         <!-- API Key Section -->
@@ -88,7 +103,7 @@ $existingApiKey = $userData['api_key'] ?? '';
             <button type="button" class="btn-purple" onclick="copyKey()">Copy Key</button>
         </div>
 
-        <!-- 🔥 NEW: Payment Link Generator (Only shows if API key exists) -->
+        <!-- Payment Link Generator -->
         <div id="paymentLinkSection" style="display: <?= $existingApiKey ? 'block' : 'none'; ?>;">
             <hr style="border-color: #334155; margin: 25px 0;">
             <h3>Create Payment Link</h3>
@@ -121,10 +136,12 @@ $existingApiKey = $userData['api_key'] ?? '';
             btn.disabled = true; btn.textContent = 'Saving...'; status.textContent = '';
 
             const data = {
-                gmail: document.getElementById('gmail').value,
-                app_password: document.getElementById('app_password').value,
-                upi_id: document.getElementById('upi_id').value,
-                merchant_name: document.getElementById('merchant_name').value
+                gmail:          document.getElementById('gmail').value,
+                app_password:   document.getElementById('app_password').value,
+                upi_id:         document.getElementById('upi_id').value,
+                merchant_name:  document.getElementById('merchant_name').value,
+                webhook_url:    document.getElementById('webhook_url').value,
+                webhook_secret: document.getElementById('webhook_secret').value,
             };
 
             try {
@@ -139,6 +156,7 @@ $existingApiKey = $userData['api_key'] ?? '';
                     status.textContent = 'Account connected successfully!';
                     document.getElementById('app_password').value = ''; 
                     document.getElementById('apiKeySection').style.display = 'block';
+                    window.location.reload();
                 } else { throw new Error(result.error || 'Failed to save'); }
             } catch (err) {
                 status.style.color = '#ef4444'; status.textContent = err.message;
@@ -157,8 +175,8 @@ $existingApiKey = $userData['api_key'] ?? '';
                 if(data.ok) {
                     document.getElementById('apiKeyContainer').textContent = data.api_key;
                     btn.textContent = 'Generate New API Key';
-                    document.getElementById('paymentLinkSection').style.display = 'block'; // Show Link Gen
-                    window.location.reload(); // Reload to update JS variable
+                    document.getElementById('paymentLinkSection').style.display = 'block';
+                    window.location.reload();
                 } else { alert('Error: ' + data.error); btn.textContent = 'Generate API Key'; }
             } catch(e) { alert('Failed to generate key'); btn.textContent = 'Generate API Key'; } 
             finally { btn.disabled = false; }
@@ -173,7 +191,7 @@ $existingApiKey = $userData['api_key'] ?? '';
             } else { alert('પહેલા API Key જનરેટ કરો.'); }
         }
 
-        // 4. 🔥 Generate Payment Link Logic
+        // 4. Generate Payment Link
         document.getElementById('genLinkBtn').addEventListener('click', async () => {
             const amount = document.getElementById('linkAmount').value;
             if(!amount || amount <= 0) return alert('Please enter a valid amount.');
@@ -190,10 +208,8 @@ $existingApiKey = $userData['api_key'] ?? '';
                 const data = await res.json();
 
                 if(data.success) {
-                    // Construct the link
                     const baseUrl = window.location.origin;
                     const payLink = `${baseUrl}/checkout.php?order_id=${data.order_id}`;
-                    
                     document.getElementById('generatedLink').textContent = payLink;
                     document.getElementById('linkResult').style.display = 'block';
                 } else {
@@ -214,6 +230,32 @@ $existingApiKey = $userData['api_key'] ?? '';
                 alert('Payment Link Copied! ✅');
             }
         }
+
+        // 6. 🔥 TEST WEBHOOK
+        document.getElementById('testWebhookBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('testWebhookBtn');
+            const status = document.getElementById('status');
+            btn.disabled = true; btn.textContent = 'Sending...';
+            status.style.color = '#94a3b8';
+            status.textContent = 'Firing test webhook...';
+
+            try {
+                const res  = await fetch('/api/test_webhook.php', { method: 'POST' });
+                const data = await res.json();
+                if (data.ok) {
+                    status.style.color = '#4ade80';
+                    status.textContent = `✅ Webhook delivered (HTTP ${data.status}, ${data.attempts} attempt${data.attempts>1?'s':''})`;
+                } else {
+                    status.style.color = '#ef4444';
+                    status.textContent = `❌ Failed: ${data.error || 'unknown'} (${data.attempts || 0} attempts)`;
+                }
+            } catch (e) {
+                status.style.color = '#ef4444';
+                status.textContent = 'Network error.';
+            } finally {
+                btn.disabled = false; btn.textContent = '🔔 Test Webhook';
+            }
+        });
     </script>
 </body>
 </html>
