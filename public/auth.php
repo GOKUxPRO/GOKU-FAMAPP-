@@ -1,5 +1,4 @@
 <?php
-// 🔥 બધા PHP એરર્સ છુપાવો જેથી ગુજરાતી કે અંગ્રેજી વોર્નિંગ સ્ક્રીન પર ના આવે
 error_reporting(0);
 ini_set('display_errors', 0);
 
@@ -16,9 +15,7 @@ $data    = json_decode(file_get_contents('php://input'), true);
 $idToken = $data['idToken'] ?? '';
 
 try {
-    if (empty($idToken)) {
-        throw new Exception('No token provided');
-    }
+    if (empty($idToken)) throw new Exception('No token provided');
 
     $claims = verify_firebase_id_token($idToken);
     $uid     = $claims['sub'];
@@ -34,7 +31,7 @@ try {
         'lastLogin' => time(),
     ];
 
-    // ડેટાબેઝમાં યુઝર સેવ કરો
+    // ડેટાબેઝમાં સેવ કરો
     if (defined('FIREBASE_DB_URL') && FIREBASE_DB_URL) {
         $url = rtrim(FIREBASE_DB_URL, '/') . '/users/' . rawurlencode($uid) . '.json';
         $ch  = curl_init($url);
@@ -53,7 +50,12 @@ try {
     if (!headers_sent()) {
         session_regenerate_id(true);
     }
+    
+    // સેશન સેટ કરો
     $_SESSION['user'] = $user;
+    
+    // 🔥 HMAC કૂકી સેટ કરો (30 દિવસ માટે)
+    create_auth_cookie($user);
 
     echo json_encode(['ok' => true, 'user' => $user]);
 } catch (Throwable $e) {
