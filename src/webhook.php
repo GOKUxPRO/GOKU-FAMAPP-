@@ -7,7 +7,7 @@ function fire_webhook($webhookUrl, $secret, $payload, $maxRetries = 3) {
     if (empty($webhookUrl) || !filter_var($webhookUrl, FILTER_VALIDATE_URL)) {
         return ['ok' => false, 'error' => 'Invalid webhook URL'];
     }
-    // HTTPS only for security (allow HTTP only for localhost testing)
+
     $scheme = parse_url($webhookUrl, PHP_URL_SCHEME);
     $host   = parse_url($webhookUrl, PHP_URL_HOST);
     if ($scheme !== 'https' && !in_array($host, ['localhost', '127.0.0.1'], true)) {
@@ -30,7 +30,7 @@ function fire_webhook($webhookUrl, $secret, $payload, $maxRetries = 3) {
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 10,
             CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_FOLLOWLOCATION => false, // security
+            CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_HTTPHEADER     => [
                 'Content-Type: application/json',
                 'X-Webhook-Signature: sha256=' . $signature,
@@ -47,13 +47,12 @@ function fire_webhook($webhookUrl, $secret, $payload, $maxRetries = 3) {
             return ['ok' => true, 'status' => $code, 'attempts' => $attempts];
         }
         $lastError = $err ?: "HTTP $code";
-        sleep(min($attempts * 2, 5)); // 2s, 4s, 5s
+        sleep(min($attempts * 2, 5));
     }
 
     return ['ok' => false, 'error' => $lastError, 'attempts' => $attempts];
 }
 
-// Fire payment.success webhook to the order's owner
 function fire_payment_webhook($database, $userId, $orderId, $order, $utr, $via = 'imap') {
     if (!$userId) return null;
 
@@ -79,7 +78,6 @@ function fire_payment_webhook($database, $userId, $orderId, $order, $utr, $via =
 
     $result = fire_webhook($url, $secret, $payload);
 
-    // Save delivery log
     try {
         $database->getReference('webhook_logs/' . $userId . '/' . $orderId)->set([
             'event'    => 'payment.success',
@@ -89,7 +87,7 @@ function fire_payment_webhook($database, $userId, $orderId, $order, $utr, $via =
             'attempts' => $result['attempts'] ?? 0,
             'at'       => time(),
         ]);
-    } catch (\Throwable $e) { /* ignore log errors */ }
+    } catch (\Throwable $e) { }
 
     return $result;
 }
