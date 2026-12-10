@@ -173,6 +173,7 @@ if (!empty($userApiKey)) {
             
             <!-- VIEW: DASHBOARD -->
             <div id="view-dashboard">
+                <!-- Dashboard Content Same as before -->
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div>
                         <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Good evening, <?= explode(' ', $user['name'] ?? 'User')[0] ?> 👋</h1>
@@ -283,6 +284,7 @@ if (!empty($userApiKey)) {
 
             <!-- VIEW: TRANSACTIONS -->
             <div id="view-transactions" class="hidden">
+                <!-- Transactions content same as before -->
                 <div class="mb-6">
                     <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Transactions</h1>
                     <p class="text-sm text-slate-500">View and manage all your payments.</p>
@@ -349,7 +351,8 @@ if (!empty($userApiKey)) {
 
             <!-- VIEW: PAYMENT LINKS -->
             <div id="view-payment-links" class="hidden">
-                <div class="mb-6">
+                 <!-- Payment links content same as before -->
+                 <div class="mb-6">
                     <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Payment Links</h1>
                     <p class="text-sm text-slate-500">Create and manage checkout URLs to share with your customers.</p>
                 </div>
@@ -417,6 +420,7 @@ if (!empty($userApiKey)) {
 
             <!-- VIEW: API KEYS -->
             <div id="view-api-keys" class="hidden">
+                <!-- API Keys content same as before -->
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div>
                         <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">API Keys</h1>
@@ -458,6 +462,7 @@ if (!empty($userApiKey)) {
 
             <!-- VIEW: WEBHOOKS -->
             <div id="view-webhooks" class="hidden">
+                 <!-- Webhook content same as before -->
                 <div class="mb-6">
                     <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Webhooks</h1>
                     <p class="text-sm text-slate-500">Receive real-time HTTP notifications when a payment is successful.</p>
@@ -500,6 +505,7 @@ if (!empty($userApiKey)) {
 
             <!-- VIEW: INTEGRATIONS -->
             <div id="view-integrations" class="hidden">
+                <!-- Integrations content same as before -->
                 <div class="mb-6">
                     <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Integrations</h1>
                     <p class="text-sm text-slate-500">Connect your FamPay Gmail to automate real-time UPI payment verification.</p>
@@ -543,30 +549,19 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: MULTI-ACCOUNTS (UPDATED UI) -->
+            <!-- 🔥 VIEW: MULTI-ACCOUNTS (NEW LIST UI) 🔥 -->
             <div id="view-multi-accounts" class="hidden">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div>
                         <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Multi-Account Manager</h1>
-                        <p class="text-sm text-slate-500">Set a primary account. System will auto-switch after 8 payments.</p>
+                        <p class="text-sm text-slate-500">Set priorities. System auto-switches to next account after 8 payments.</p>
                     </div>
                     <button onclick="openAccountModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm shadow-md hover:bg-blue-700 transition w-full md:w-auto">+ Add Account</button>
                 </div>
 
-                <!-- Primary Account Section -->
-                <div class="mb-8">
-                    <h3 class="text-xs font-bold text-slate-500 tracking-wider uppercase mb-3">Active Receiving Account</h3>
-                    <div id="primaryAccountContainer" class="max-w-xl">
-                        <!-- JS thi Primary Card ahiya aavshe -->
-                    </div>
-                </div>
-
-                <!-- Standby Accounts Section -->
-                <div>
-                    <h3 class="text-xs font-bold text-slate-500 tracking-wider uppercase mb-3">Standby Accounts</h3>
-                    <div id="standbyAccountsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <!-- JS thi Standby Cards ahiya aavshe -->
-                    </div>
+                <!-- 🔥 LIST VIEW CONTAINER -->
+                <div id="accountsList" class="flex flex-col gap-3">
+                    <!-- JS thi list ahiya aavshe -->
                 </div>
             </div>
 
@@ -580,7 +575,7 @@ if (!empty($userApiKey)) {
         </div>
     </main>
 
-    <!-- Mobile Drawer -->
+    <!-- Mobile Drawer (Same as before) -->
     <div id="drawer-overlay" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 lg:hidden" onclick="toggleMobileDrawer()"></div>
     <aside id="mobile-drawer" class="fixed inset-y-0 right-0 w-64 bg-[#0f172a] text-slate-300 flex flex-col h-full z-50 transform translate-x-full lg:hidden shadow-2xl">
         <div class="p-6 flex justify-between items-center border-b border-slate-800">
@@ -897,79 +892,105 @@ if (!empty($userApiKey)) {
             }
         }
 
-        // 🔥 MULTI-ACCOUNT UI LOGIC 🔥
+        // 🔥 MULTI-ACCOUNT LIST VIEW LOGIC 🔥
         function renderAccounts() {
-            const primaryContainer = document.getElementById('primaryAccountContainer');
-            const standbyContainer = document.getElementById('standbyAccountsContainer');
-            if(!primaryContainer || !standbyContainer) return;
+            const container = document.getElementById('accountsList');
+            if(!container) return;
+            container.innerHTML = '';
 
-            primaryContainer.innerHTML = '';
-            standbyContainer.innerHTML = '';
+            const validAccounts = Object.entries(EXISTING_ACCOUNTS).filter(([id, acc]) => {
+                return acc.upi && acc.email; // Fakt valid data hoy te j show thay
+            });
 
-            if (Object.keys(EXISTING_ACCOUNTS).length === 0) {
-                primaryContainer.innerHTML = `<div class="bg-white p-6 text-center rounded-xl border text-slate-500">No account connected. Click "+ Add Account" to add your first account.</div>`;
+            if (validAccounts.length === 0) {
+                container.innerHTML = `<div class="bg-white p-6 text-center rounded-xl border text-slate-500">No accounts added yet. Click "+ Add Account" to add your first account.</div>`;
                 return;
             }
 
             // Sort by priority
-            const sorted = Object.entries(EXISTING_ACCOUNTS).sort((a, b) => (a[1].priority || 99) - (b[1].priority || 99));
+            validAccounts.sort((a, b) => (a[1].priority || 99) - (b[1].priority || 99));
 
-            sorted.forEach(([id, acc], index) => {
-                const isPrimary = (acc.priority == 1 || index === 0);
+            validAccounts.forEach(([id, acc]) => {
                 const merchant = acc.merchant || 'No Name';
-                const email = acc.email || 'No Email';
-                const upi = acc.upi || 'No UPI';
+                const email = acc.email;
+                const upi = acc.upi;
                 const count = acc.payment_count || 0;
+                const priority = acc.priority || 99;
 
-                const cardHTML = `
-                    <div class="bg-white p-5 rounded-2xl border ${isPrimary ? 'border-emerald-500 shadow-md ring-1 ring-emerald-500' : 'shadow-sm'} relative group mb-4">
-                        <div class="flex justify-between items-start mb-4">
-                            <div>
-                                ${isPrimary ? '<span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-1 rounded-full">PRIMARY (ACTIVE)</span>' : '<span class="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-1 rounded-full">STANDBY</span>'}
-                                <h4 class="font-bold text-slate-800 mt-2 text-lg">${merchant}</h4>
-                                <p class="text-xs text-slate-500 flex items-center gap-1">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
-                                    ${email}
-                                </p>
-                            </div>
-                        </div>
+                const priorityOptions = `
+                    <option value="1" ${priority == 1 ? 'selected' : ''}>1 (Primary)</option>
+                    <option value="2" ${priority == 2 ? 'selected' : ''}>2 (Secondary)</option>
+                    <option value="3" ${priority == 3 ? 'selected' : ''}>3 (Third)</option>
+                    <option value="4" ${priority == 4 ? 'selected' : ''}>4 (Fourth)</option>
+                    <option value="5" ${priority == 5 ? 'selected' : ''}>5 (Fifth)</option>
+                `;
+
+                const html = `
+                    <div class="bg-white p-4 rounded-xl border ${priority == 1 ? 'border-emerald-500 shadow-sm' : 'border-slate-200'} flex flex-col md:flex-row md:items-center justify-between gap-4">
                         
-                        <div class="bg-slate-50 rounded-lg p-3 flex justify-between items-center mb-3">
-                            <div>
-                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">UPI ID</p>
-                                <p class="font-mono text-sm text-slate-800 font-medium">${upi}</p>
+                        <!-- Left side: Account Info -->
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2">
+                                <h4 class="font-bold text-slate-800">${merchant}</h4>
+                                ${priority == 1 ? '<span class="bg-emerald-100 text-emerald-700 text-[9px] font-bold px-2 py-0.5 rounded">PRIMARY</span>' : ''}
                             </div>
-                            <div class="text-right">
-                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Payments</p>
-                                <p class="font-mono text-sm text-slate-800 font-medium">${count} / 8</p>
-                            </div>
+                            <p class="text-xs text-slate-500">${email}</p>
+                            <div class="mt-2 text-sm font-mono text-slate-700 bg-slate-50 inline-block px-2 py-1 rounded border">${upi}</div>
                         </div>
 
-                        <!-- Edit/Delete Actions -->
-                        <div class="flex justify-end gap-2">
-                            <button onclick="editAccount('${id}')" class="text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                        <!-- Middle: Count -->
+                        <div class="text-left md:text-center px-4">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Payments</p>
+                            <p class="text-sm font-bold text-slate-700">${count} / 8</p>
+                        </div>
+
+                        <!-- Right side: Actions & Priority -->
+                        <div class="flex items-center gap-2 flex-wrap md:flex-nowrap">
+                            <select onchange="updatePriority('${id}', this.value)" class="border rounded-lg px-2 py-1.5 text-xs font-semibold focus:border-blue-500 outline-none bg-white">
+                                ${priorityOptions}
+                            </select>
+                            
+                            <button onclick="editAccount('${id}')" class="text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">
                                 Edit
                             </button>
-                            ${!isPrimary ? `
-                            <button onclick="deleteAccount('${id}')" class="text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            <button onclick="deleteAccount('${id}')" class="text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">
                                 Delete
                             </button>
-                            ` : ''}
                         </div>
                     </div>
                 `;
-
-                if (isPrimary) {
-                    primaryContainer.innerHTML = cardHTML;
-                } else {
-                    standbyContainer.innerHTML += cardHTML;
-                }
+                container.innerHTML += html;
             });
+        }
 
-            if (standbyContainer.innerHTML === '') {
-                standbyContainer.innerHTML = `<div class="col-span-full bg-slate-50 p-6 text-center rounded-xl border border-dashed text-slate-500">No standby accounts added. Add more to enable auto-switching.</div>`;
+        // 🔥 Update Priority directly from List
+        async function updatePriority(id, newPriority) {
+            const acc = EXISTING_ACCOUNTS[id];
+            if (!acc) return;
+
+            const data = {
+                acc_id: id,
+                email: acc.email,
+                password: '', // Blank to keep current
+                upi: acc.upi,
+                merchant: acc.merchant,
+                priority: newPriority
+            };
+
+            try {
+                const res = await fetch('/api/save_account.php', { 
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, 
+                    body: JSON.stringify(data) 
+                });
+                const result = await res.json();
+                if(result.ok) { 
+                    showToast('Priority updated!'); 
+                    setTimeout(() => window.location.reload(), 800); 
+                } else { 
+                    showToast(result.error || 'Failed to update', 'error'); 
+                }
+            } catch(err) { 
+                showToast('Network error', 'error'); 
             }
         }
 
@@ -1017,7 +1038,6 @@ if (!empty($userApiKey)) {
                 priority: document.getElementById('accPriority').value
             };
 
-            // Validation
             if(!data.email || !data.upi || !data.merchant) {
                 showToast('All fields are required!', 'error');
                 btn.innerText = 'Save Account'; btn.disabled = false;
@@ -1042,7 +1062,7 @@ if (!empty($userApiKey)) {
             } catch(err) { showToast('Network error', 'error'); }
         }
 
-        // Initialize Multi-Accounts on load
+        // Initialize
         document.addEventListener('DOMContentLoaded', () => {
             renderAccounts();
         });
