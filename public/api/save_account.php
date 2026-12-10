@@ -8,7 +8,8 @@ $user = require_auth();
 $uid = $user['uid'];
 $data = json_decode(file_get_contents('php://input'), true);
 
-$accId = $data['acc_id'] ?? ('acc_' . time());
+// 🔥 FIX: Empty string handle karo
+$accId = !empty($data['acc_id']) ? $data['acc_id'] : ('acc_' . time());
 $email = trim($data['email'] ?? '');
 $pass = trim($data['password'] ?? '');
 $upi = trim($data['upi'] ?? '');
@@ -17,6 +18,9 @@ $priority = (int)($data['priority'] ?? 1);
 
 if (empty($email) || empty($upi) || empty($merchant)) {
     echo json_encode(['error' => 'Email, UPI ID, and Merchant Name cannot be empty.']); exit;
+}
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    echo json_encode(['error' => 'Invalid Email format.']); exit;
 }
 
 try {
@@ -31,19 +35,19 @@ try {
 
     if (!empty($pass)) {
         $accData['password'] = encrypt_pass($pass);
+    } elseif (!$existing) {
+        // Jo navu account hoy ane password na hoy to error
+        echo json_encode(['error' => 'App Password is required for a new account.']); exit;
     }
 
     if (!$existing) {
         $accData['payment_count'] = 0;
         $accData['created_at'] = time();
-        // Jo password na hoy to error aapo
-        if (empty($pass)) {
-            echo json_encode(['error' => 'App Password required for new account.']); exit;
-        }
     }
 
     $database->getReference("users/$uid/accounts/$accId")->update($accData);
 
+    // Jo Primary set karyu hoy, to bija ne Secondary karo
     if ($priority === 1) {
         $allAccs = $database->getReference("users/$uid/accounts")->getValue() ?: [];
         foreach ($allAccs as $id => $acc) {
@@ -55,5 +59,5 @@ try {
 
     echo json_encode(['ok' => true]);
 } catch (\Throwable $e) {
-    echo json_encode(['error' => 'Failed to save account: ' . $e->getMessage()]);
+    echo json_encode(['error' => 'Firebase Error: ' . $e->getMessage()]);
 }
