@@ -100,7 +100,7 @@ if ($action === 'get_payments') {
     exit;
 }
 
-// 3. CREATE ORDER (🔥 Auto-Switch Logic Added)
+// 3. CREATE ORDER (🔥 Auto-Switch Logic Fixed)
 if ($action === 'create_order') {
     $amount = floatval($input['amount'] ?? 0);
     $apiKey = $input['api_key'] ?? '';
@@ -114,34 +114,38 @@ if ($action === 'create_order') {
     if (!$userId) { echo json_encode(["error" => "Invalid API Key."]); exit; }
 
     $userData = $database->getReference('users/' . $userId)->getValue();
-    $accounts = $userData['accounts'] ?? [];
-    
-    $bestAccount = null;
-    $lowestPriority = 999;
+    if (!$userData) { echo json_encode(["error" => "User data not found."]); exit; }
 
-    // 🔥 Find best account (Count < 8 and lowest priority number)
+    $accounts = $userData['accounts'] ?? [];
+    $settings = $userData['settings'] ?? [];
+
+    // Default fallback
+    $userUpiId = $userData['upi_id'] ?? ($settings['upi_id'] ?? '');
+    $merchantName = $userData['merchant_name'] ?? ($settings['merchant_name'] ?? 'GOKUxFAMAAP');
+    $accountId = 'default';
+
+    // Auto-switch logic
     if (!empty($accounts)) {
+        $bestAccount = null;
+        $lowestPriority = 999;
         foreach ($accounts as $accId => $acc) {
+            if (empty($acc['upi'])) continue;
+            
             $count = (int)($acc['payment_count'] ?? 0);
             $priority = (int)($acc['priority'] ?? 99);
             
             if ($count < 8 && $priority < $lowestPriority) {
                 $lowestPriority = $priority;
-                $acc['id'] = $accId; 
+                $acc['id'] = $accId;
                 $bestAccount = $acc;
             }
         }
-    }
 
-    // Fallback to old settings if no accounts exist
-    if (!$bestAccount) {
-        $userUpiId = $userData['upi_id'] ?? ($userData['settings']['upi_id'] ?? '');
-        $merchantName = $userData['merchant_name'] ?? ($userData['settings']['merchant_name'] ?? 'GOKUxFAMAAP');
-        $accountId = 'default';
-    } else {
-        $userUpiId = $bestAccount['upi'];
-        $merchantName = $bestAccount['merchant'];
-        $accountId = $bestAccount['id'];
+        if ($bestAccount) {
+            $userUpiId = $bestAccount['upi'];
+            $merchantName = $bestAccount['merchant'] ?? 'GOKUxFAMAAP';
+            $accountId = $bestAccount['id'];
+        }
     }
 
     if (empty($userUpiId)) {
@@ -153,7 +157,7 @@ if ($action === 'create_order') {
 
     $database->getReference('orders/' . $orderId)->set([
         'user_id'       => $userId,
-        'account_id'    => $accountId, // 🔥 Save account ID for worker
+        'account_id'    => $accountId, // Save account ID for worker
         'upi_id'        => $userUpiId,
         'merchant_name' => $merchantName, 
         'amount'        => $amount,
@@ -274,5 +278,4 @@ if ($action === 'delete_account') {
     exit;
 }
 
-// Unknown action
 echo json_encode(["error" => "Unknown action."]);
