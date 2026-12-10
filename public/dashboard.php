@@ -19,7 +19,7 @@ $existingUpi = $settings['upi_id'] ?? ($userData['upi_id'] ?? '');
 $existingMerchant = $settings['merchant_name'] ?? ($userData['merchant_name'] ?? 'GOKUxFAMAAP');
 $isImapConnected = !empty($existingGmail) && !empty($settings['app_password']);
 
-// 🔥 FIX 1: Auto-sync Integrations account to Multi-Accounts if missing
+// 🔥 Auto-sync Integrations account to Multi-Accounts if missing
 if (!empty($existingGmail) && !empty($settings['app_password'])) {
     if (!isset($existingAccounts['default'])) {
         $existingAccounts['default'] = [
@@ -28,9 +28,8 @@ if (!empty($existingGmail) && !empty($settings['app_password'])) {
             'merchant' => $existingMerchant,
             'priority' => 1,
             'payment_count' => 0,
-            'password' => $settings['app_password'] // Already encrypted
+            'password' => $settings['app_password']
         ];
-        // Save it to DB so worker and API can use it
         $database->getReference("users/$uid/accounts/default")->set($existingAccounts['default']);
     }
 }
@@ -189,7 +188,6 @@ if (!empty($userApiKey)) {
             
             <!-- VIEW: DASHBOARD -->
             <div id="view-dashboard">
-                <!-- ... (Same as before) ... -->
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div>
                         <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Good evening, <?= explode(' ', $user['name'] ?? 'User')[0] ?> 👋</h1>
@@ -233,6 +231,22 @@ if (!empty($userApiKey)) {
                         <h3 class="text-3xl font-extrabold text-red-500"><?= $pending ?></h3>
                     </div>
                 </div>
+
+                <div class="bg-white rounded-2xl border p-5 md:p-6 shadow-sm mb-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                        <div>
+                            <h3 class="font-bold text-base md:text-lg text-slate-800 flex items-center gap-2"><svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg> Activity - Last 7 Days</h3>
+                            <p class="text-xs text-slate-500 mt-1">API requests and revenue over time</p>
+                        </div>
+                    </div>
+                    <div class="h-48 w-full border-b border-l border-slate-200 relative flex items-end">
+                        <div class="absolute top-1/2 left-0 w-full border-t border-dashed border-blue-400"></div>
+                        <div class="w-full flex justify-between px-2 pb-2 text-[10px] text-slate-400">
+                            <span>Dec 02</span><span>Dec 03</span><span>Dec 04</span><span>Dec 05</span><span>Dec 06</span><span>Dec 07</span><span>Dec 08</span>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
                     <div class="p-5 md:p-6 flex justify-between items-center border-b">
                         <div>
@@ -270,10 +284,43 @@ if (!empty($userApiKey)) {
                     <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Transactions</h1>
                     <p class="text-sm text-slate-500">View and manage all your payments.</p>
                 </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-white p-5 rounded-2xl border shadow-sm lg:col-span-2 flex flex-col justify-between">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 tracking-wider flex items-center gap-1">Collected Amount (All Time)</p>
+                                <h3 class="text-3xl font-extrabold text-emerald-500 mt-2">₹<?= number_format($totalRevenue, 2) ?></h3>
+                                <p class="text-xs text-slate-500 mt-1">from <?= $successful ?> captured payments</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-slate-500 tracking-wider mb-2">Split by payment method</p>
+                            <div class="flex items-center gap-2 text-xs font-semibold"><span class="w-2 h-2 rounded-full bg-blue-500"></span> UPI <span class="text-slate-400 ml-auto">100%</span></div>
+                        </div>
+                        <div class="w-16 h-16 rounded-full border-4 border-blue-500 flex items-center justify-center"></div>
+                    </div>
+                </div>
+
                 <div class="bg-white rounded-2xl border shadow-sm overflow-hidden mb-6">
+                    <div class="p-4 border-b flex gap-4 text-sm font-semibold text-slate-500 overflow-x-auto no-scrollbar">
+                        <button class="text-blue-600 border-b-2 border-blue-600 pb-2 whitespace-nowrap">All</button>
+                        <button class="hover:text-slate-800 pb-2 whitespace-nowrap">Captured</button>
+                        <button class="hover:text-slate-800 pb-2 whitespace-nowrap">Expired</button>
+                    </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse whitespace-nowrap">
-                            <thead><tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b"><th class="p-4 font-bold">Order ID</th><th class="p-4 font-bold">Amount</th><th class="p-4 font-bold">UTR / Txn</th><th class="p-4 font-bold">Status</th><th class="p-4 font-bold">Date</th></tr></thead>
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b">
+                                    <th class="p-4 font-bold">Order ID</th>
+                                    <th class="p-4 font-bold">Amount</th>
+                                    <th class="p-4 font-bold">UTR / Txn</th>
+                                    <th class="p-4 font-bold">Status</th>
+                                    <th class="p-4 font-bold">Date</th>
+                                </tr>
+                            </thead>
                             <tbody>
                                 <?php if (empty($userOrders)): ?>
                                     <tr><td colspan="5" class="p-12 text-center text-slate-400">No transactions found</td></tr>
@@ -283,7 +330,10 @@ if (!empty($userApiKey)) {
                                             <td class="p-4 font-mono text-slate-700"><?= htmlspecialchars($oid) ?></td>
                                             <td class="p-4 font-bold text-slate-800">₹<?= number_format((float)($o['amount'] ?? 0), 2) ?></td>
                                             <td class="p-4 text-slate-500 font-mono text-xs"><?= !empty($o['utr']) ? htmlspecialchars($o['utr']) : '--' ?></td>
-                                            <td class="p-4"><?php $st = $o['status'] ?? 'pending'; $bg = $st === 'paid' ? 'bg-green-100 text-green-700' : ($st === 'expired' ? 'bg-slate-100 text-slate-700' : 'bg-yellow-100 text-yellow-700'); ?><span class="px-2 py-1 rounded text-[10px] uppercase font-bold <?= $bg ?>"><?= $st ?></span></td>
+                                            <td class="p-4">
+                                                <?php $st = $o['status'] ?? 'pending'; $bg = $st === 'paid' ? 'bg-green-100 text-green-700' : ($st === 'expired' ? 'bg-slate-100 text-slate-700' : 'bg-yellow-100 text-yellow-700'); ?>
+                                                <span class="px-2 py-1 rounded text-[10px] uppercase font-bold <?= $bg ?>"><?= $st ?></span>
+                                            </td>
                                             <td class="p-4 text-slate-500 text-xs"><?= date('M d, Y h:i A', $o['created_at'] ?? time()) ?></td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -296,20 +346,68 @@ if (!empty($userApiKey)) {
 
             <!-- VIEW: PAYMENT LINKS -->
             <div id="view-payment-links" class="hidden">
-                 <div class="mb-6">
+                <div class="mb-6">
                     <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Payment Links</h1>
                     <p class="text-sm text-slate-500">Create and manage checkout URLs to share with your customers.</p>
                 </div>
+
                 <div class="bg-white rounded-2xl border shadow-sm mb-6 p-5 md:p-6">
                     <h3 class="font-bold text-sm text-slate-800 mb-1 flex items-center gap-2">Generate Payment Link</h3>
                     <p class="text-xs text-slate-500 mb-4">Create an instant checkout link with auto-generated ID to share with your customers.</p>
+                    
                     <div class="flex flex-col md:flex-row gap-3 items-end">
-                        <div class="w-full md:w-1/4"><div class="relative"><span class="absolute left-3 top-2 text-slate-500 font-bold">₹</span><input type="number" id="linkAmount" placeholder="Amount" class="w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none focus:border-blue-500 font-medium"></div></div>
-                        <button onclick="generateLink()" class="w-full md:w-auto bg-[#2563eb] text-white px-6 py-2 rounded-lg font-bold text-sm shadow-md hover:bg-blue-700 flex items-center justify-center gap-2 transition shrink-0">Generate</button>
+                        <div class="w-full md:w-1/4">
+                            <div class="relative">
+                                <span class="absolute left-3 top-2 text-slate-500 font-bold">₹</span>
+                                <input type="number" id="linkAmount" placeholder="Amount" class="w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none focus:border-blue-500 font-medium">
+                            </div>
+                        </div>
+                        <button onclick="generateLink()" class="w-full md:w-auto bg-[#2563eb] text-white px-6 py-2 rounded-lg font-bold text-sm shadow-md hover:bg-blue-700 flex items-center justify-center gap-2 transition shrink-0">
+                            Generate
+                        </button>
                     </div>
                     <div id="linkResultBox" class="hidden mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg flex flex-col sm:flex-row justify-between items-center gap-3">
                         <p class="text-xs font-bold text-blue-800 break-all" id="generatedLinkText"></p>
                         <button onclick="copyGeneratedLink()" class="bg-blue-600 text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 shrink-0">Copy Link</button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border shadow-sm p-5 md:p-6">
+                    <h3 class="font-bold text-sm text-slate-800 mb-1 flex items-center gap-2">My Payment Links</h3>
+                    <p class="text-xs text-slate-500 mb-4">Manage your active and expired payment links.</p>
+                    
+                    <div class="overflow-x-auto border rounded-lg">
+                        <table class="w-full text-left border-collapse whitespace-nowrap">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b">
+                                    <th class="p-3 font-bold">Link (slug)</th>
+                                    <th class="p-3 font-bold">Amount</th>
+                                    <th class="p-3 font-bold">Status</th>
+                                    <th class="p-3 font-bold">Created</th>
+                                    <th class="p-3 font-bold">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if(empty($userOrders)): ?>
+                                    <tr><td colspan="5" class="p-8 text-center text-slate-400">No payment links generated yet</td></tr>
+                                <?php else: ?>
+                                    <?php foreach($userOrders as $oid => $o): ?>
+                                    <tr class="border-b text-sm hover:bg-slate-50">
+                                        <td class="p-3"><span class="font-mono text-slate-800 font-medium"><?= htmlspecialchars($oid) ?></span></td>
+                                        <td class="p-3 font-bold text-slate-800">₹<?= number_format((float)($o['amount'] ?? 0), 2) ?></td>
+                                        <td class="p-3">
+                                            <?php $st = $o['status'] ?? 'pending'; $bg = $st === 'paid' ? 'bg-emerald-100 text-emerald-700' : ($st === 'expired' ? 'bg-slate-100 text-slate-700' : 'bg-yellow-100 text-yellow-700'); ?>
+                                            <span class="px-2 py-1 rounded text-[10px] uppercase font-bold <?= $bg ?>"><?= $st ?></span>
+                                        </td>
+                                        <td class="p-3 text-slate-500 text-xs"><?= date('M d, Y h:i A', $o['created_at'] ?? time()) ?></td>
+                                        <td class="p-3">
+                                            <button onclick="navigator.clipboard.writeText('<?= 'https://'.$_SERVER['HTTP_HOST'].'/checkout.php?order_id='.$oid ?>'); showToast('Link Copied!')" class="text-blue-600 hover:bg-blue-50 p-1.5 rounded transition">Copy</button>
+                                        </td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -317,47 +415,132 @@ if (!empty($userApiKey)) {
             <!-- VIEW: API KEYS -->
             <div id="view-api-keys" class="hidden">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-                    <div><h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">API Keys</h1><p class="text-sm text-slate-500">Manage secret API credentials for your backend integrations.</p></div>
+                    <div>
+                        <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">API Keys</h1>
+                        <p class="text-sm text-slate-500">Manage secret API credentials for your backend integrations.</p>
+                    </div>
                 </div>
+
                 <?php if (!$isImapConnected): ?>
-                <div class="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex items-start gap-3"><svg class="w-5 h-5 text-red-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg><div><p class="text-sm font-bold text-red-800">Action Required: You must connect your FamPay Gmail App Password before you can view or use your API keys.</p></div></div>
+                <div class="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex items-start gap-3">
+                    <svg class="w-5 h-5 text-red-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    <div>
+                        <p class="text-sm font-bold text-red-800">Action Required: You must connect your FamPay Gmail App Password before you can view or use your API keys.</p>
+                    </div>
+                </div>
                 <?php endif; ?>
+
                 <div class="bg-white rounded-2xl border shadow-sm mb-6 p-5 md:p-6">
-                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4"><div class="flex items-center gap-2"><h3 class="font-bold text-lg text-slate-800">Default Key</h3><span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active</span></div></div>
-                    <div class="flex gap-2 mb-4"><button onclick="toggleApiKey()" class="border border-slate-200 text-slate-600 px-3 py-1.5 rounded text-xs font-semibold hover:bg-slate-50 flex items-center gap-1">Reveal</button><button onclick="copyApiKey()" class="border border-slate-200 text-slate-600 px-3 py-1.5 rounded text-xs font-semibold hover:bg-slate-50 flex items-center gap-1">Copy</button><button onclick="rollKey()" class="border border-red-200 text-red-600 px-3 py-1.5 rounded text-xs font-semibold hover:bg-red-50 flex items-center gap-1">Roll Key</button></div>
-                    <div class="bg-slate-50 border rounded-lg p-3 flex items-center justify-between"><span class="font-mono text-sm text-slate-600 tracking-widest" id="apiKeyDisplay" data-key="<?= htmlspecialchars($userApiKey) ?>"><?= $maskedKey ?></span><span class="bg-slate-200 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">Server Secret</span></div>
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-bold text-lg text-slate-800">Default Key</h3>
+                            <span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-2 mb-4">
+                        <button onclick="toggleApiKey()" class="border border-slate-200 text-slate-600 px-3 py-1.5 rounded text-xs font-semibold hover:bg-slate-50 flex items-center gap-1">Reveal</button>
+                        <button onclick="copyApiKey()" class="border border-slate-200 text-slate-600 px-3 py-1.5 rounded text-xs font-semibold hover:bg-slate-50 flex items-center gap-1">Copy</button>
+                        <button onclick="rollKey()" class="border border-red-200 text-red-600 px-3 py-1.5 rounded text-xs font-semibold hover:bg-red-50 flex items-center gap-1">Roll Key</button>
+                    </div>
+
+                    <div class="bg-slate-50 border rounded-lg p-3 flex items-center justify-between">
+                        <span class="font-mono text-sm text-slate-600 tracking-widest" id="apiKeyDisplay" data-key="<?= htmlspecialchars($userApiKey) ?>">
+                            <?= $maskedKey ?>
+                        </span>
+                        <span class="bg-slate-200 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">Server Secret</span>
+                    </div>
                 </div>
             </div>
 
             <!-- VIEW: WEBHOOKS -->
             <div id="view-webhooks" class="hidden">
-                <div class="mb-6"><h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Webhooks</h1><p class="text-sm text-slate-500">Receive real-time HTTP notifications when a payment is successful.</p></div>
+                <div class="mb-6">
+                    <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Webhooks</h1>
+                    <p class="text-sm text-slate-500">Receive real-time HTTP notifications when a payment is successful.</p>
+                </div>
+
                 <div class="bg-white rounded-2xl border shadow-sm p-5 md:p-8 max-w-3xl">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3 border-b pb-4"><div><h3 class="font-bold text-base text-slate-800">Webhook Endpoint</h3><p class="text-xs text-slate-500">HMAC signed POST requests</p></div><span id="webhookStatusBadge" class="<?= $existingWebhookUrl ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' ?> border text-xs font-bold px-3 py-1 rounded-full"><?= $existingWebhookUrl ? 'Active' : 'Not Configured' ?></span></div>
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3 border-b pb-4">
+                        <div>
+                            <h3 class="font-bold text-base text-slate-800">Webhook Endpoint</h3>
+                            <p class="text-xs text-slate-500">HMAC signed POST requests</p>
+                        </div>
+                        <span id="webhookStatusBadge" class="<?= $existingWebhookUrl ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' ?> border text-xs font-bold px-3 py-1 rounded-full">
+                            <?= $existingWebhookUrl ? 'Active' : 'Not Configured' ?>
+                        </span>
+                    </div>
+
                     <form id="webhookForm" onsubmit="saveWebhook(event)">
-                        <div class="mb-4"><label class="block text-xs font-bold text-slate-700 mb-1">Webhook URL (HTTPS only)</label><input type="url" id="webhookUrl" required value="<?= htmlspecialchars($existingWebhookUrl) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="https://your-server.com/webhook"></div>
-                        <div class="mb-4"><label class="block text-xs font-bold text-slate-700 mb-1">Signing Secret (Auto-generated if empty)</label><input type="text" id="webhookSecret" value="<?= htmlspecialchars($existingWebhookSecret) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="whsec_..."><p class="text-[10px] text-slate-500 mt-1">Use this secret to verify the X-Webhook-Signature header.</p></div>
-                        <div class="flex flex-col sm:flex-row justify-end mt-6 border-t pt-4 gap-3"><button type="button" onclick="testWebhook()" id="testWebhookBtn" class="bg-slate-100 text-slate-700 border border-slate-300 px-6 py-2 rounded-lg text-xs font-bold shadow-sm hover:bg-slate-200 flex items-center justify-center gap-2 transition <?= empty($existingWebhookUrl) ? 'opacity-50 cursor-not-allowed' : '' ?>" <?= empty($existingWebhookUrl) ? 'disabled' : '' ?>>Send Test Webhook</button><button type="submit" id="saveWebhookBtn" class="bg-[#2563eb] text-white px-6 py-2 rounded-lg text-xs font-bold shadow hover:bg-blue-700 flex items-center justify-center gap-2 transition">Save Webhook</button></div>
+                        <div class="mb-4">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Webhook URL (HTTPS only)</label>
+                            <input type="url" id="webhookUrl" required value="<?= htmlspecialchars($existingWebhookUrl) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="https://your-server.com/webhook">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Signing Secret (Auto-generated if empty)</label>
+                            <input type="text" id="webhookSecret" value="<?= htmlspecialchars($existingWebhookSecret) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="whsec_...">
+                            <p class="text-[10px] text-slate-500 mt-1">Use this secret to verify the X-Webhook-Signature header.</p>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row justify-end mt-6 border-t pt-4 gap-3">
+                            <button type="button" onclick="testWebhook()" id="testWebhookBtn" class="bg-slate-100 text-slate-700 border border-slate-300 px-6 py-2 rounded-lg text-xs font-bold shadow-sm hover:bg-slate-200 flex items-center justify-center gap-2 transition <?= empty($existingWebhookUrl) ? 'opacity-50 cursor-not-allowed' : '' ?>" <?= empty($existingWebhookUrl) ? 'disabled' : '' ?>>
+                                Send Test Webhook
+                            </button>
+                            <button type="submit" id="saveWebhookBtn" class="bg-[#2563eb] text-white px-6 py-2 rounded-lg text-xs font-bold shadow hover:bg-blue-700 flex items-center justify-center gap-2 transition">
+                                Save Webhook
+                            </button>
+                        </div>
                     </form>
                 </div>
             </div>
 
             <!-- VIEW: INTEGRATIONS -->
             <div id="view-integrations" class="hidden">
-                <div class="mb-6"><h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Integrations</h1><p class="text-sm text-slate-500">Connect your FamPay Gmail to automate real-time UPI payment verification.</p></div>
+                <div class="mb-6">
+                    <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Integrations</h1>
+                    <p class="text-sm text-slate-500">Connect your FamPay Gmail to automate real-time UPI payment verification.</p>
+                </div>
+
                 <div class="bg-white rounded-2xl border shadow-sm p-5 md:p-8 max-w-3xl">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3 border-b pb-4"><div><h3 class="font-bold text-base text-slate-800">Automated Payment Verification</h3><p class="text-xs text-slate-500">Reads FamPay transaction alert emails via IMAP</p></div><span class="<?= $isImapConnected ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' ?> border text-xs font-bold px-3 py-1 rounded-full"><?= $isImapConnected ? 'Connected' : 'Not Connected' ?></span></div>
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3 border-b pb-4">
+                        <div>
+                            <h3 class="font-bold text-base text-slate-800">Automated Payment Verification</h3>
+                            <p class="text-xs text-slate-500">Reads FamPay transaction alert emails via IMAP</p>
+                        </div>
+                        <span class="<?= $isImapConnected ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' ?> border text-xs font-bold px-3 py-1 rounded-full">
+                            <?= $isImapConnected ? 'Connected' : 'Not Connected' ?>
+                        </span>
+                    </div>
+
                     <form id="connectForm" onsubmit="saveIntegration(event)">
-                        <div class="mb-4"><label class="block text-xs font-bold text-slate-700 mb-1">FamPay-linked Gmail Address</label><input type="email" id="gmail" required value="<?= htmlspecialchars($existingGmail) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="your-fampay-email@gmail.com"></div>
-                        <div class="mb-4"><label class="block text-xs font-bold text-slate-700 mb-1">FamPay UPI ID</label><input type="text" id="upi_id" required value="<?= htmlspecialchars($existingUpi) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="username@fam"></div>
-                        <div class="mb-4"><label class="block text-xs font-bold text-slate-700 mb-1">Google App Password (16-digit)</label><input type="password" id="app_password" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="xxxx xxxx xxxx xxxx"></div>
+                        <div class="mb-4">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">FamPay-linked Gmail Address</label>
+                            <input type="email" id="gmail" required value="<?= htmlspecialchars($existingGmail) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="your-fampay-email@gmail.com">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">FamPay UPI ID</label>
+                            <input type="text" id="upi_id" required value="<?= htmlspecialchars($existingUpi) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="username@fam">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Google App Password (16-digit)</label>
+                            <input type="password" id="app_password" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="xxxx xxxx xxxx xxxx">
+                        </div>
+                        
                         <input type="hidden" id="merchant_name" value="<?= htmlspecialchars($existingMerchant) ?>">
-                        <div class="flex justify-end mt-6 border-t pt-4"><button type="submit" id="saveIntBtn" class="bg-[#2563eb] text-white px-6 py-2 rounded-lg text-xs font-bold shadow hover:bg-blue-700 flex items-center gap-2">Verify & Connect</button></div>
+
+                        <div class="flex justify-end mt-6 border-t pt-4">
+                            <button type="submit" id="saveIntBtn" class="bg-[#2563eb] text-white px-6 py-2 rounded-lg text-xs font-bold shadow hover:bg-blue-700 flex items-center gap-2">
+                                Verify & Connect
+                            </button>
+                        </div>
                     </form>
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: MULTI-ACCOUNTS (NEW LIST UI) 🔥 -->
+            <!-- 🔥 VIEW: MULTI-ACCOUNTS (LIST UI) 🔥 -->
             <div id="view-multi-accounts" class="hidden">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div>
@@ -577,7 +760,6 @@ if (!empty($userApiKey)) {
             } catch(e) { showToast('Network error', 'error'); } finally { btn.innerText = 'Verify & Connect'; btn.disabled = false; }
         }
 
-        // 🔥 FIX 2: Network error properly handle karo ane PHP errors dekhay
         async function generateLink() {
             const amount = document.getElementById('linkAmount').value;
             if(!amount || amount <= 0) return showToast('Please enter a valid amount', 'error');
@@ -589,14 +771,13 @@ if (!empty($userApiKey)) {
                     body: JSON.stringify({ amount: amount, api_key: USER_API_KEY })
                 });
                 
-                // Text tarike read karo jethi koi pan PHP error dekhay
                 const textResponse = await res.text();
                 let data;
                 try {
                     data = JSON.parse(textResponse);
                 } catch (err) {
-                    console.error("PHP Error Output:", textResponse);
-                    return showToast('Server Error! Check Console (F12)', 'error');
+                    alert("PHP Error Output: \n" + textResponse);
+                    return showToast('Server Error', 'error');
                 }
 
                 if(data.success) {
@@ -679,7 +860,7 @@ if (!empty($userApiKey)) {
             container.innerHTML = '';
 
             const validAccounts = Object.entries(EXISTING_ACCOUNTS).filter(([id, acc]) => {
-                return acc.upi && acc.email; // Fakt valid data hoy te j show thay
+                return acc.upi && acc.email;
             });
 
             if (validAccounts.length === 0) {
@@ -687,7 +868,6 @@ if (!empty($userApiKey)) {
                 return;
             }
 
-            // Sort by priority
             validAccounts.sort((a, b) => (a[1].priority || 99) - (b[1].priority || 99));
 
             validAccounts.forEach(([id, acc]) => {
@@ -707,8 +887,6 @@ if (!empty($userApiKey)) {
 
                 const html = `
                     <div class="bg-white p-4 rounded-xl border ${priority == 1 ? 'border-emerald-500 shadow-sm' : 'border-slate-200'} flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        
-                        <!-- Left side: Account Info -->
                         <div class="flex-1">
                             <div class="flex items-center gap-2">
                                 <h4 class="font-bold text-slate-800">${merchant}</h4>
@@ -717,27 +895,16 @@ if (!empty($userApiKey)) {
                             <p class="text-xs text-slate-500">${email}</p>
                             <div class="mt-2 text-sm font-mono text-slate-700 bg-slate-50 inline-block px-2 py-1 rounded border">${upi}</div>
                         </div>
-
-                        <!-- Middle: Count -->
                         <div class="text-left md:text-center px-4">
                             <p class="text-[10px] font-bold text-slate-400 uppercase">Payments</p>
                             <p class="text-sm font-bold text-slate-700">${count} / 8</p>
                         </div>
-
-                        <!-- Right side: Actions & Priority -->
                         <div class="flex items-center gap-2 flex-wrap md:flex-nowrap">
                             <select onchange="updatePriority('${id}', this.value)" class="border rounded-lg px-2 py-1.5 text-xs font-semibold focus:border-blue-500 outline-none bg-white">
                                 ${priorityOptions}
                             </select>
-                            
-                            <button onclick="editAccount('${id}')" class="text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">
-                                Edit
-                            </button>
-                            ${priority != 1 ? `
-                            <button onclick="deleteAccount('${id}')" class="text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">
-                                Delete
-                            </button>
-                            ` : ''}
+                            <button onclick="editAccount('${id}')" class="text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">Edit</button>
+                            ${priority != 1 ? `<button onclick="deleteAccount('${id}')" class="text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">Delete</button>` : ''}
                         </div>
                     </div>
                 `;
@@ -745,35 +912,16 @@ if (!empty($userApiKey)) {
             });
         }
 
-        // 🔥 Update Priority directly from List
         async function updatePriority(id, newPriority) {
             const acc = EXISTING_ACCOUNTS[id];
             if (!acc) return;
-
-            const data = {
-                acc_id: id,
-                email: acc.email,
-                password: '', // Blank to keep current
-                upi: acc.upi,
-                merchant: acc.merchant,
-                priority: newPriority
-            };
-
+            const data = { acc_id: id, email: acc.email, password: '', upi: acc.upi, merchant: acc.merchant, priority: newPriority };
             try {
-                const res = await fetch('/api/save_account.php', { 
-                    method: 'POST', headers: {'Content-Type': 'application/json'}, 
-                    body: JSON.stringify(data) 
-                });
+                const res = await fetch('/api/save_account.php', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
                 const result = await res.json();
-                if(result.ok) { 
-                    showToast('Priority updated!'); 
-                    setTimeout(() => window.location.reload(), 800); 
-                } else { 
-                    showToast(result.error || 'Failed to update', 'error'); 
-                }
-            } catch(err) { 
-                showToast('Network error', 'error'); 
-            }
+                if(result.ok) { showToast('Priority updated!'); setTimeout(() => window.location.reload(), 800); } 
+                else { alert(result.error || 'Failed to update'); }
+            } catch(err) { alert('Network error'); }
         }
 
         function openAccountModal() {
@@ -788,7 +936,6 @@ if (!empty($userApiKey)) {
         function editAccount(id) {
             const acc = EXISTING_ACCOUNTS[id];
             if (!acc) return;
-
             document.getElementById('accId').value = id;
             document.getElementById('accEmail').value = acc.email || '';
             document.getElementById('accPassword').value = ''; 
@@ -811,8 +958,11 @@ if (!empty($userApiKey)) {
             const btn = document.getElementById('saveAccBtn');
             btn.innerText = 'Saving...'; btn.disabled = true;
 
+            let accId = document.getElementById('accId').value;
+            if (!accId) accId = 'acc_' + Date.now();
+
             const data = {
-                acc_id: document.getElementById('accId').value,
+                acc_id: accId,
                 email: document.getElementById('accEmail').value.trim(),
                 password: document.getElementById('accPassword').value,
                 upi: document.getElementById('accUpi').value.trim(),
@@ -821,17 +971,26 @@ if (!empty($userApiKey)) {
             };
 
             if(!data.email || !data.upi || !data.merchant) {
-                showToast('All fields are required!', 'error');
+                alert('All fields are required!');
                 btn.innerText = 'Save Account'; btn.disabled = false;
                 return;
             }
 
             try {
                 const res = await fetch('/api/save_account.php', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
-                const result = await res.json();
+                const textResponse = await res.text();
+                let result;
+                try {
+                    result = JSON.parse(textResponse);
+                } catch (err) {
+                    alert("PHP Error Output: \n" + textResponse);
+                    btn.innerText = 'Save Account'; btn.disabled = false;
+                    return;
+                }
+
                 if(result.ok) { showToast('Account saved!'); setTimeout(() => window.location.reload(), 1000); } 
-                else { showToast(result.error || 'Failed to save', 'error'); }
-            } catch(err) { showToast('Network error', 'error'); } finally { btn.innerText = 'Save Account'; btn.disabled = false; }
+                else { alert(result.error || 'Failed to save'); }
+            } catch(err) { alert('Network error'); } finally { btn.innerText = 'Save Account'; btn.disabled = false; }
         }
 
         async function deleteAccount(id) {
@@ -840,11 +999,10 @@ if (!empty($userApiKey)) {
                 const res = await fetch('/api/delete_account.php', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ acc_id: id }) });
                 const result = await res.json();
                 if(result.ok) { showToast('Account deleted!'); setTimeout(() => window.location.reload(), 1000); } 
-                else { showToast(result.error || 'Failed to delete', 'error'); }
-            } catch(err) { showToast('Network error', 'error'); }
+                else { alert(result.error || 'Failed to delete'); }
+            } catch(err) { alert('Network error'); }
         }
 
-        // Initialize
         document.addEventListener('DOMContentLoaded', () => {
             renderAccounts();
         });
