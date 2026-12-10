@@ -11,12 +11,15 @@ $userApiKey = $userData['api_key'] ?? '';
 $settings = $userData['settings'] ?? [];
 $profile = $userData['profile'] ?? [];
 
+// 🔥 NEW: Fetch Multi-Accounts Data
+$existingAccounts = $database->getReference('users/' . $uid . '/accounts')->getValue() ?: [];
+
 $existingGmail = $settings['gmail'] ?? ($userData['email'] ?? '');
 $existingUpi = $settings['upi_id'] ?? ($userData['upi_id'] ?? '');
 $existingMerchant = $settings['merchant_name'] ?? ($userData['merchant_name'] ?? 'GOKUxFAMAAP');
 $isImapConnected = !empty($existingGmail) && !empty($settings['app_password']);
 
-// 🔥 NEW: Webhook Details Fetch
+// 🔥 Webhook Details Fetch
 $existingWebhookUrl = $userData['webhook_url'] ?? '';
 $existingWebhookSecret = $userData['webhook_secret'] ?? '';
 
@@ -540,8 +543,22 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
+            <!-- 🔥 VIEW: MULTI-ACCOUNTS (NEW) -->
+            <div id="view-multi-accounts" class="hidden">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                    <div>
+                        <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Multi-Account Manager</h1>
+                        <p class="text-sm text-slate-500">Add up to 5 accounts and set a primary account for payments.</p>
+                    </div>
+                    <button onclick="openAccountModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm shadow-md hover:bg-blue-700 transition w-full md:w-auto">+ Add Account</button>
+                </div>
+
+                <div id="accountsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- JS thi cards ahiya aavshe -->
+                </div>
+            </div>
+
             <!-- Placeholder Views -->
-            <div id="view-multi-accounts" class="hidden"><h1 class="text-xl font-bold mb-4">Multi-Accounts</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
             <div id="view-services" class="hidden"><h1 class="text-xl font-bold mb-4">My Services</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
             <div id="view-invoices" class="hidden"><h1 class="text-xl font-bold mb-4">Invoices</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
             <div id="view-support" class="hidden"><h1 class="text-xl font-bold mb-4">Support</h1><div class="bg-white p-6 rounded-xl border text-sm text-slate-500">Coming soon.</div></div>
@@ -611,6 +628,45 @@ if (!empty($userApiKey)) {
         </div>
     </div>
 
+    <!-- 🔥 MULTI-ACCOUNT MODAL (NEW) -->
+    <div id="accountModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center z-[100] p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 relative">
+            <button onclick="closeAccountModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 bg-slate-100 p-1 rounded-full"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            <h3 class="text-xl font-extrabold text-slate-800 mb-4" id="accModalTitle">Add New Account</h3>
+            
+            <form id="accountForm" onsubmit="saveAccount(event)">
+                <input type="hidden" id="accId" value="">
+                <div class="mb-3">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Gmail ID</label>
+                    <input type="email" id="accEmail" required class="w-full border rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none" placeholder="name@gmail.com">
+                </div>
+                <div class="mb-3">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">App Password</label>
+                    <input type="password" id="accPassword" class="w-full border rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none" placeholder="Leave blank to keep current">
+                </div>
+                <div class="mb-3">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">UPI ID</label>
+                    <input type="text" id="accUpi" required class="w-full border rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none" placeholder="username@fam">
+                </div>
+                <div class="mb-3">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Merchant Name</label>
+                    <input type="text" id="accMerchant" required class="w-full border rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none" placeholder="Brand Name">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Set Priority</label>
+                    <select id="accPriority" class="w-full border rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none bg-white">
+                        <option value="1">Primary (Active)</option>
+                        <option value="2">Secondary</option>
+                        <option value="3">Third</option>
+                        <option value="4">Fourth</option>
+                        <option value="5">Fifth</option>
+                    </select>
+                </div>
+                <button type="submit" id="saveAccBtn" class="w-full bg-blue-600 text-white py-3 rounded-lg font-bold shadow hover:bg-blue-700 transition">Save Account</button>
+            </form>
+        </div>
+    </div>
+
     <!-- Toast -->
     <div id="customToast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-xl shadow-2xl font-semibold text-sm transition-all duration-300 opacity-0 pointer-events-none z-[200] flex items-center gap-3">
         <svg id="toastIconSuccess" class="w-5 h-5 text-green-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
@@ -621,6 +677,7 @@ if (!empty($userApiKey)) {
     <script>
         const USER_API_KEY = <?= json_encode($userApiKey) ?>;
         const MASKED_API_KEY = <?= json_encode($maskedKey) ?>;
+        const EXISTING_ACCOUNTS = <?= json_encode($existingAccounts) ?>;
 
         function toggleMobileDrawer() {
             const drawer = document.getElementById('mobile-drawer');
@@ -771,7 +828,6 @@ if (!empty($userApiKey)) {
             showToast('Payment link copied!');
         }
 
-        // 🔥 NEW: WEBHOOK SAVE FUNCTION
         async function saveWebhook(e) {
             e.preventDefault();
             const btn = document.getElementById('saveWebhookBtn');
@@ -795,7 +851,6 @@ if (!empty($userApiKey)) {
                     document.getElementById('testWebhookBtn').disabled = false;
                     document.getElementById('testWebhookBtn').classList.remove('opacity-50', 'cursor-not-allowed');
                     
-                    // Update Badge UI
                     const badge = document.getElementById('webhookStatusBadge');
                     badge.className = 'bg-emerald-100 text-emerald-700 border-emerald-200 border text-xs font-bold px-3 py-1 rounded-full';
                     badge.innerText = 'Active';
@@ -809,7 +864,6 @@ if (!empty($userApiKey)) {
             }
         }
 
-        // 🔥 NEW: WEBHOOK TEST FUNCTION
         async function testWebhook() {
             const btn = document.getElementById('testWebhookBtn');
             const originalText = btn.innerHTML;
@@ -830,6 +884,116 @@ if (!empty($userApiKey)) {
                 btn.innerHTML = originalText; btn.disabled = false;
             }
         }
+
+        // 🔥 MULTI-ACCOUNT LOGIC 🔥
+        function renderAccounts() {
+            const container = document.getElementById('accountsList');
+            if(!container) return; // safeguard
+            container.innerHTML = '';
+
+            if (Object.keys(EXISTING_ACCOUNTS).length === 0) {
+                container.innerHTML = `<div class="col-span-full bg-white p-8 text-center rounded-xl border text-slate-500">No accounts added yet. Click "+ Add Account" to get started.</div>`;
+                return;
+            }
+
+            // Sort by priority
+            const sorted = Object.entries(EXISTING_ACCOUNTS).sort((a, b) => (a[1].priority || 99) - (b[1].priority || 99));
+
+            sorted.forEach(([id, acc]) => {
+                let badge = '';
+                if (acc.priority == 1) badge = '<span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-1 rounded-full">PRIMARY</span>';
+                else if (acc.priority == 2) badge = '<span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-1 rounded-full">SECONDARY</span>';
+                else badge = `<span class="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-1 rounded-full">PRIORITY ${acc.priority}</span>`;
+
+                container.innerHTML += `
+                    <div class="bg-white p-5 rounded-2xl border shadow-sm relative">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                ${badge}
+                                <h4 class="font-bold text-slate-800 mt-2">${acc.merchant}</h4>
+                                <p class="text-xs text-slate-500">${acc.email}</p>
+                            </div>
+                            <div class="flex gap-1">
+                                <button onclick="editAccount('${id}')" class="text-blue-600 hover:bg-blue-50 p-2 rounded-lg transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                </button>
+                                <button onclick="deleteAccount('${id}')" class="text-red-600 hover:bg-red-50 p-2 rounded-lg transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 rounded-lg p-3 text-sm font-mono text-slate-700">UPI: <b>${acc.upi}</b></div>
+                    </div>
+                `;
+            });
+        }
+
+        function openAccountModal() {
+            document.getElementById('accountForm').reset();
+            document.getElementById('accId').value = '';
+            document.getElementById('accModalTitle').innerText = 'Add New Account';
+            document.getElementById('accPassword').required = true;
+            document.getElementById('accountModal').classList.remove('hidden');
+            document.getElementById('accountModal').classList.add('flex');
+        }
+
+        function editAccount(id) {
+            const acc = EXISTING_ACCOUNTS[id];
+            if (!acc) return;
+
+            document.getElementById('accId').value = id;
+            document.getElementById('accEmail').value = acc.email;
+            document.getElementById('accPassword').value = ''; 
+            document.getElementById('accPassword').required = false;
+            document.getElementById('accUpi').value = acc.upi;
+            document.getElementById('accMerchant').value = acc.merchant;
+            document.getElementById('accPriority').value = acc.priority || 1;
+            document.getElementById('accModalTitle').innerText = 'Edit Account';
+            document.getElementById('accountModal').classList.remove('hidden');
+            document.getElementById('accountModal').classList.add('flex');
+        }
+
+        function closeAccountModal() {
+            document.getElementById('accountModal').classList.add('hidden');
+            document.getElementById('accountModal').classList.remove('flex');
+        }
+
+        async function saveAccount(e) {
+            e.preventDefault();
+            const btn = document.getElementById('saveAccBtn');
+            btn.innerText = 'Saving...'; btn.disabled = true;
+
+            const data = {
+                acc_id: document.getElementById('accId').value,
+                email: document.getElementById('accEmail').value,
+                password: document.getElementById('accPassword').value,
+                upi: document.getElementById('accUpi').value,
+                merchant: document.getElementById('accMerchant').value,
+                priority: document.getElementById('accPriority').value
+            };
+
+            try {
+                const res = await fetch('/api/save_account.php', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+                const result = await res.json();
+                if(result.ok) { showToast('Account saved!'); setTimeout(() => window.location.reload(), 1000); } 
+                else { showToast(result.error || 'Failed to save', 'error'); }
+            } catch(err) { showToast('Network error', 'error'); } finally { btn.innerText = 'Save Account'; btn.disabled = false; }
+        }
+
+        async function deleteAccount(id) {
+            if(!confirm('Are you sure you want to delete this account?')) return;
+            try {
+                const res = await fetch('/api/delete_account.php', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ acc_id: id }) });
+                const result = await res.json();
+                if(result.ok) { showToast('Account deleted!'); setTimeout(() => window.location.reload(), 1000); } 
+                else { showToast(result.error || 'Failed to delete', 'error'); }
+            } catch(err) { showToast('Network error', 'error'); }
+        }
+
+        // Initialize Multi-Accounts on load
+        document.addEventListener('DOMContentLoaded', () => {
+            renderAccounts();
+        });
     </script>
 </body>
 </html>
