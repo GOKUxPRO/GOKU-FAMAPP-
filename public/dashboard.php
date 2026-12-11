@@ -1005,7 +1005,7 @@ if (!empty($userApiKey)) {
                                 ${priorityOptions}
                             </select>
                             <button onclick="editAccount('${id}')" class="text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">Edit</button>
-                            \( {priority != 1 ? `<button onclick="deleteAccount(' \){id}')" class="text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">Delete</button>` : ''}
+                            ${priority != 1 ? `<button onclick="deleteAccount('${id}')" class="text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">Delete</button>` : ''}
                         </div>
                     </div>
                 `;
