@@ -100,7 +100,7 @@ if ($action === 'get_payments') {
     exit;
 }
 
-// 3. CREATE ORDER
+// 3. CREATE ORDER (🔥 Auto-Switch + Telegram Msg)
 if ($action === 'create_order') {
     $amount = floatval($input['amount'] ?? 0);
     $apiKey = $input['api_key'] ?? '';
@@ -162,6 +162,15 @@ if ($action === 'create_order') {
         'created_at'    => time(),
     ]);
 
+    // 🔥 Send Telegram Notification for New Order
+    $chatId = $userData['telegram_chat_id'] ?? '';
+    $botToken = $userData['telegram_bot_token'] ?? '';
+    if ($chatId && $botToken) {
+        $checkoutUrl = "https://" . $_SERVER['HTTP_HOST'] . "/checkout.php?order_id=" . $orderId;
+        $msg = "🛒 *New Order Generated!*\n\n💰 Amount: ₹{$amount}\n🆔 Order ID: {$orderId}\n🏦 UPI ID: {$userUpiId}\n\n🔗 [Click Here to Pay]({$checkoutUrl})";
+        @file_get_contents("https://api.telegram.org/bot{$botToken}/sendMessage?chat_id={$chatId}&text=" . urlencode($msg) . "&parse_mode=Markdown");
+    }
+
     echo json_encode([
         "success"    => true,
         "order_id"   => $orderId,
@@ -171,7 +180,7 @@ if ($action === 'create_order') {
     exit;
 }
 
-// 4. VERIFY ORDER (🔥 FIXED: Strict UPI & Amount matching)
+// 4. VERIFY ORDER (🔥 Strict UPI Matching & UTR Lock)
 if ($action === 'verify_order') {
     $orderId = $input['order_id'] ?? '';
     $utr     = trim($input['utr'] ?? '');
@@ -208,7 +217,7 @@ if ($action === 'verify_order') {
     }
 
     $userId   = $order['user_id'] ?? '';
-    $orderUpi = trim($order['upi_id'] ?? ''); // Order ni UPI ID
+    $orderUpi = trim($order['upi_id'] ?? '');
     $payments = $database->getReference('payments/' . $userId)->getValue() ?: [];
 
     $found         = false;
@@ -218,12 +227,11 @@ if ($action === 'verify_order') {
     foreach ($payments as $p) {
         $dbUtr = strtoupper((string)($p['utr'] ?? ''));
         $dbTxn = strtoupper((string)($p['transaction_id'] ?? ''));
-        $receivedIn = trim($p['received_in'] ?? ''); // Kaya UPI ma aavi
+        $receivedIn = trim($p['received_in'] ?? ''); 
 
         $matchUtr = ($dbUtr !== '' && (strpos($dbUtr, $inputUtr) !== false || strpos($inputUtr, $dbUtr) !== false));
         $matchTxn = ($dbTxn !== '' && (strpos($dbTxn, $inputUtr) !== false || strpos($inputUtr, $dbTxn) !== false));
 
-        // 🔥 FIX: Match UTR AND Match UPI ID (jo received_in khali na hoy to)
         if (($matchUtr || $matchTxn) && (empty($receivedIn) || $receivedIn === $orderUpi)) {
             $found = true;
             $matchedAmount = (float)($p['amount'] ?? 0);
