@@ -7,7 +7,8 @@ echo "🚀 Worker Started...\n";
 function _get_creds(array $u): array {
     $email = $u['email'] ?? ($u['settings']['gmail'] ?? '');
     $enc   = $u['app_password'] ?? ($u['settings']['app_password'] ?? '');
-    return [trim((string)$email), $enc];
+    $upi   = $u['upi_id'] ?? ($u['settings']['upi_id'] ?? '');
+    return [trim((string)$email), $enc, $upi];
 }
 
 while (true) {
@@ -25,7 +26,7 @@ while (true) {
             $status = strtolower(trim($user['status'] ?? ($user['settings']['status'] ?? 'active')));
             if ($status !== 'active') continue;
 
-            // 🔥 NEW: Check Accounts System first
+            // 🔥 Check Accounts System
             $accounts = $user['accounts'] ?? [];
             $gmailAccountsToCheck = [];
 
@@ -35,20 +36,22 @@ while (true) {
                         $gmailAccountsToCheck[] = [
                             'email' => $acc['email'],
                             'pass' => decrypt_pass($acc['password']),
-                            'id' => $accId
+                            'id' => $accId,
+                            'upi' => trim($acc['upi'] ?? '') // 🔥 Add UPI ID here
                         ];
                     }
                 }
             } 
             
-            // Fallback to old settings if no accounts exist
+            // Fallback to old settings
             if (empty($gmailAccountsToCheck)) {
-                list($email, $encPass) = _get_creds($user);
+                list($email, $encPass, $upiId) = _get_creds($user);
                 if ($email && $encPass) {
                     $gmailAccountsToCheck[] = [
                         'email' => $email,
                         'pass' => decrypt_pass($encPass),
-                        'id' => 'default'
+                        'id' => 'default',
+                        'upi' => trim($upiId)
                     ];
                 }
             }
@@ -57,13 +60,14 @@ while (true) {
                 $email = $accData['email'];
                 $pass = $accData['pass'];
                 $accId = $accData['id'];
+                $accountUpi = $accData['upi']; // Current account's UPI ID
 
                 if (!$pass) {
                     echo "❌ DECRYPT FAILED for {$email}\n";
                     continue;
                 }
 
-                echo "🔐 Processing: {$email}\n";
+                echo "🔐 Processing: {$email} | UPI: {$accountUpi}\n";
 
                 $inbox = @imap_open("{imap.gmail.com:993/imap/ssl}INBOX", $email, $pass);
                 if (!$inbox) {
@@ -126,6 +130,7 @@ while (true) {
                         'utr'            => $utr,
                         'created_at'     => time(),
                         'source_msg_id'  => $message_id,
+                        'received_in'    => $accountUpi // 🔥 Save which UPI received this payment
                     ]);
 
                     echo "   ✅ Saved Payment: ₹{$amount} | UTR: {$utr}\n";
@@ -136,13 +141,16 @@ while (true) {
 
                     foreach ($orders as $oid => $o) {
                         $orderUserId = $o['user_id'] ?? '';
-                        $orderAccId = $o['account_id'] ?? 'default';
+                        $orderUpiId  = trim($o['upi_id'] ?? ''); 
                         
-                        // Match criteria: user, amount, pending status, and matching account (if applicable)
+                        // 🔥 CRITICAL FIX: Match Amount AND UPI ID strictly!
+                        $isUpiMatch = (empty($orderUpiId) || $orderUpiId === $accountUpi);
+
                         if (
                             $orderUserId === $userId && 
                             ($o['status'] ?? '') === 'pending' && 
-                            abs((float)($o['amount'] ?? 0) - $amount) < 0.01
+                            abs((float)($o['amount'] ?? 0) - $amount) < 0.01 &&
+                            $isUpiMatch
                         ) {
                             $database->getReference('orders/' . $oid)->update([
                                 'status'       => 'paid',
@@ -153,7 +161,7 @@ while (true) {
                             echo "   🎯 Auto-matched Order: {$oid} → PAID\n";
                             $matchedOrders++;
 
-                            // 🔥 NEW: Increment Payment Count for specific account
+                            // 🔥 Increment Payment Count for this specific account
                             if ($accId !== 'default') {
                                 $currentCount = (int)($database->getReference("users/$userId/accounts/$accId/payment_count")->getValue() ?: 0);
                                 $database->getReference("users/$userId/accounts/$accId/payment_count")->set($currentCount + 1);
@@ -164,7 +172,7 @@ while (true) {
                     }
 
                     if ($matchedOrders === 0) {
-                        echo "   ⚠️  No matching pending order found for ₹{$amount}\n";
+                        echo "   ⚠️  No matching pending order found for ₹{$amount} (UPI: {$accountUpi})\n";
                     }
 
                     $database->getReference('processed_emails/' . $message_id)->set(time());
