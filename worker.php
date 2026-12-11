@@ -17,7 +17,6 @@ while (true) {
             if (($order['status'] ?? '') === 'pending') {
                 $createdAt = $order['created_at'] ?? $now;
                 
-                // Jo order 10 minute thi juno hoy to expire karo
                 if (($now - $createdAt) > 600) {
                     $database->getReference('orders/' . $oid . '/status')->set('expired');
                     echo "⏰ Order Expired: {$oid}\n";
@@ -43,7 +42,6 @@ while (true) {
             }
         }
 
-        // Jo koi active order na hoy
         if (empty($activeAccounts)) {
             echo "💤 No active pending orders. Sleeping 10s...\n";
             sleep(10);
@@ -144,31 +142,41 @@ while (true) {
 
                     echo "   ✅ Saved Payment: ₹{$amount} | UTR: {$utr}\n";
 
-                    // 🔥 STEP 3: Match with specific pending orders
-                    $matched = false;
-                    foreach ($pendingOrders as $oid => $pendingAmount) {
-                        if (abs($pendingAmount - $amount) < 0.01) {
-                            $database->getReference('orders/' . $oid)->update([
-                                'status'       => 'paid',
-                                'is_completed' => true,
-                                'utr'          => $utr,
-                                'completed_at' => time(),
-                            ]);
-                            echo "   🎯 Auto-matched Order: {$oid} → PAID\n";
-                            $matched = true;
+                    // 🔥 FIX: Check UTR Lock before matching
+                    $utrLockRef = 'utr_locks/' . md5($utr);
+                    $existingLock = $database->getReference($utrLockRef)->getValue();
 
-                            // 🔥 FIX: Removed the condition (if $accId !== 'default')
-                            // Have dar ek account nu count update thashe
-                            $currentCount = (int)($database->getReference("users/$userId/accounts/$accId/payment_count")->getValue() ?: 0);
-                            $database->getReference("users/$userId/accounts/$accId/payment_count")->set($currentCount + 1);
-                            echo "   🔄 Count updated for Account: {$accId}\n";
-                            
-                            break; 
+                    if ($existingLock) {
+                        echo "   ⚠️ UTR {$utr} was already used for order {$existingLock}. Skipping match.\n";
+                    } else {
+                        $matched = false;
+                        foreach ($pendingOrders as $oid => $pendingAmount) {
+                            if (abs($pendingAmount - $amount) < 0.01) {
+                                $database->getReference('orders/' . $oid)->update([
+                                    'status'       => 'paid',
+                                    'is_completed' => true,
+                                    'utr'          => $utr,
+                                    'completed_at' => time(),
+                                ]);
+                                
+                                // Lock the UTR
+                                $database->getReference($utrLockRef)->set($oid);
+                                
+                                echo "   🎯 Auto-matched Order: {$oid} → PAID\n";
+                                $matched = true;
+
+                                if ($accId !== 'default') {
+                                    $currentCount = (int)($database->getReference("users/$userId/accounts/$accId/payment_count")->getValue() ?: 0);
+                                    $database->getReference("users/$userId/accounts/$accId/payment_count")->set($currentCount + 1);
+                                    echo "   🔄 Count updated for Account: {$accId}\n";
+                                }
+                                break; 
+                            }
                         }
-                    }
 
-                    if (!$matched) {
-                        echo "   ⚠️  Amount ₹{$amount} matched, but no exact pending order found.\n";
+                        if (!$matched) {
+                            echo "   ⚠️  Amount ₹{$amount} matched, but no exact pending order found.\n";
+                        }
                     }
 
                     $database->getReference('processed_emails/' . $message_id)->set(time());
