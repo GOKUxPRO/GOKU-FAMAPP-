@@ -93,9 +93,16 @@ if (!empty($userApiKey)) {
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
-        #mobile-drawer { transition: transform 0.3s ease-in-out; }
-        #mobile-drawer.open { transform: translateX(0); }
-        #drawer-overlay { transition: opacity s ease-in-out; }
+        
+        #mobile-drawer { 
+            transition: transform 0.3s ease-in-out; 
+        }
+        #mobile-drawer.open { 
+            transform: translateX(0); 
+        }
+        #drawer-overlay { 
+            transition: opacity 0.3s ease-in-out; 
+        }
     </style>
 </head>
 <body class="flex h-screen overflow-hidden text-slate-800">
@@ -548,7 +555,7 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: MULTI-ACCOUNTS (LIST UI) 🔥 -->
+            <!-- 🔥 VIEW: MULTI-ACCOUNTS 🔥 -->
             <div id="view-multi-accounts" class="hidden">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div>
@@ -613,10 +620,17 @@ if (!empty($userApiKey)) {
         </div>
     </main>
 
-    <!-- Mobile Drawer -->
+    <!-- Mobile Drawer Overlay -->
     <div id="drawer-overlay" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 lg:hidden" onclick="toggleMobileDrawer()"></div>
+    
+    <!-- Mobile Drawer -->
     <aside id="mobile-drawer" class="fixed inset-y-0 right-0 w-64 bg-[#0f172a] text-slate-300 flex flex-col h-full z-50 transform translate-x-full lg:hidden shadow-2xl">
-        <div class="p-6 flex justify-between items-center border-b border-slate-800"><img src="assets/images/logo2.png" alt="FamGateway" class="h-8 object-contain"><button onclick="toggleMobileDrawer()" class="text-slate-400 hover:text-white"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button></div>
+        <div class="p-6 flex justify-between items-center border-b border-slate-800">
+            <img src="assets/images/logo2.png" alt="FamGateway" class="h-8 object-contain">
+            <button onclick="toggleMobileDrawer()" class="text-slate-400 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
         <nav class="flex-1 px-3 space-y-1 overflow-y-auto py-4 no-scrollbar">
             <p class="text-[10px] font-bold text-slate-500 mb-2 px-3 tracking-wider uppercase">MAIN</p>
             <button onclick="switchView('dashboard', this); toggleMobileDrawer();" class="sidebar-link active flex items-center gap-3 px-3 py-2 rounded-lg transition hover:bg-slate-800 w-full text-left">Dashboard</button>
@@ -634,7 +648,9 @@ if (!empty($userApiKey)) {
             <button onclick="switchView('documentation', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Documentation</button>
             <button onclick="switchView('status', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">System Status</button>
         </nav>
-        <div class="p-4 border-t border-slate-800"><button onclick="logout()" class="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-800 hover:bg-red-500 hover:text-white text-red-400 rounded-lg transition font-semibold text-sm">Logout</button></div>
+        <div class="p-4 border-t border-slate-800">
+            <button onclick="logout()" class="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-800 hover:bg-red-500 hover:text-white text-red-400 rounded-lg transition font-semibold text-sm">Logout</button>
+        </div>
     </aside>
 
     <!-- API Key Modal -->
@@ -682,19 +698,25 @@ if (!empty($userApiKey)) {
         const MASKED_API_KEY = <?= json_encode($maskedKey) ?>;
         const EXISTING_ACCOUNTS = <?= json_encode($existingAccounts) ?>;
 
+        // 🔥 FIXED MOBILE DRAWER FUNCTION
         function toggleMobileDrawer() {
             const drawer = document.getElementById('mobile-drawer');
             const overlay = document.getElementById('drawer-overlay');
-            if(drawer.classList.contains('translate-x-full')) {
-                drawer.classList.remove('translate-x-full');
-                drawer.classList.add('translate-x-0');
-                overlay.classList.remove('hidden');
-                setTimeout(() => overlay.classList.remove('opacity-0'), 10);
-            } else {
-                drawer.classList.add('translate-x-full');
-                drawer.classList.remove('translate-x-0');
+
+            if (drawer.classList.contains('open')) {
+                // Close
+                drawer.classList.remove('open');
                 overlay.classList.add('opacity-0');
-                setTimeout(() => overlay.classList.add('hidden'), 300);
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                }, 300);
+            } else {
+                // Open
+                drawer.classList.add('open');
+                overlay.classList.remove('hidden');
+                setTimeout(() => {
+                    overlay.classList.remove('opacity-0');
+                }, 10);
             }
         }
 
