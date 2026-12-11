@@ -34,6 +34,10 @@ if (!empty($existingGmail) && !empty($settings['app_password'])) {
     }
 }
 
+// 🔥 Telegram Details
+$existingTgToken = $userData['telegram_bot_token'] ?? '';
+$existingTgChatId = $userData['telegram_chat_id'] ?? '';
+
 // Webhook Details
 $existingWebhookUrl = $userData['webhook_url'] ?? '';
 $existingWebhookSecret = $userData['webhook_secret'] ?? '';
@@ -91,7 +95,7 @@ if (!empty($userApiKey)) {
         .no-scrollbar::-webkit-scrollbar { display: none; }
         #mobile-drawer { transition: transform 0.3s ease-in-out; }
         #mobile-drawer.open { transform: translateX(0); }
-        #drawer-overlay { transition: opacity 0.3s ease-in-out; }
+        #drawer-overlay { transition: opacity s ease-in-out; }
     </style>
 </head>
 <body class="flex h-screen overflow-hidden text-slate-800">
@@ -133,6 +137,10 @@ if (!empty($userApiKey)) {
             <button onclick="switchView('multi-accounts', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
                 Multi-Accounts
+            </button>
+            <button onclick="switchView('telegram', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                Telegram Bot
             </button>
             <button onclick="switchView('services', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path></svg>
@@ -550,9 +558,48 @@ if (!empty($userApiKey)) {
                     <button onclick="openAccountModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm shadow-md hover:bg-blue-700 transition w-full md:w-auto">+ Add Account</button>
                 </div>
 
-                <!-- 🔥 LIST VIEW CONTAINER -->
                 <div id="accountsList" class="flex flex-col gap-3">
                     <!-- JS thi list ahiya aavshe -->
+                </div>
+            </div>
+
+            <!-- 🔥 VIEW: TELEGRAM BOT 🔥 -->
+            <div id="view-telegram" class="hidden">
+                <div class="mb-6">
+                    <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Telegram Bot</h1>
+                    <p class="text-sm text-slate-500">Receive real-time payment alerts and view stats on Telegram.</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border shadow-sm p-5 md:p-8 max-w-3xl">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3 border-b pb-4">
+                        <div>
+                            <h3 class="font-bold text-base text-slate-800">Bot Configuration</h3>
+                            <p class="text-xs text-slate-500">Add your own bot token and chat ID</p>
+                        </div>
+                        <span class="<?= ($existingTgToken && $existingTgChatId) ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-slate-100 text-slate-500 border-slate-200' ?> border text-xs font-bold px-3 py-1 rounded-full">
+                            <?= ($existingTgToken && $existingTgChatId) ? 'Connected' : 'Not Connected' ?>
+                        </span>
+                    </div>
+
+                    <form id="telegramForm" onsubmit="saveTelegram(event)">
+                        <div class="mb-4">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Telegram Bot Token</label>
+                            <input type="text" id="tgToken" value="<?= htmlspecialchars($existingTgToken) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ...">
+                            <p class="text-[10px] text-slate-500 mt-1">Get this from @BotFather on Telegram.</p>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Your Chat ID (Owner ID)</label>
+                            <input type="text" id="tgChatId" value="<?= htmlspecialchars($existingTgChatId) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="e.g. 123456789">
+                            <p class="text-[10px] text-slate-500 mt-1">Start a chat with @userinfobot on Telegram to get your Chat ID.</p>
+                        </div>
+
+                        <div class="flex justify-end mt-6 border-t pt-4">
+                            <button type="submit" id="saveTgBtn" class="bg-[#2563eb] text-white px-6 py-2 rounded-lg text-xs font-bold shadow hover:bg-blue-700 flex items-center gap-2">
+                                Save Configuration
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
 
@@ -566,7 +613,7 @@ if (!empty($userApiKey)) {
         </div>
     </main>
 
-    <!-- Mobile Drawer (Same as before) -->
+    <!-- Mobile Drawer -->
     <div id="drawer-overlay" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 lg:hidden" onclick="toggleMobileDrawer()"></div>
     <aside id="mobile-drawer" class="fixed inset-y-0 right-0 w-64 bg-[#0f172a] text-slate-300 flex flex-col h-full z-50 transform translate-x-full lg:hidden shadow-2xl">
         <div class="p-6 flex justify-between items-center border-b border-slate-800"><img src="assets/images/logo2.png" alt="FamGateway" class="h-8 object-contain"><button onclick="toggleMobileDrawer()" class="text-slate-400 hover:text-white"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button></div>
@@ -580,6 +627,7 @@ if (!empty($userApiKey)) {
             <p class="text-[10px] font-bold text-slate-500 mt-6 mb-2 px-3 tracking-wider uppercase">SETTINGS</p>
             <button onclick="switchView('integrations', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Integrations</button>
             <button onclick="switchView('multi-accounts', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Multi-Accounts</button>
+            <button onclick="switchView('telegram', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Telegram Bot</button>
             <button onclick="switchView('services', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">My Services</button>
             <button onclick="switchView('invoices', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Invoices</button>
             <button onclick="switchView('support', this); toggleMobileDrawer();" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">Support Tickets</button>
@@ -668,14 +716,29 @@ if (!empty($userApiKey)) {
             setTimeout(() => { toast.classList.remove('opacity-100'); toast.classList.add('opacity-0', 'pointer-events-none'); }, 3000);
         }
 
-        const views = ['dashboard', 'transactions', 'payment-links', 'api-keys', 'webhooks', 'integrations', 'multi-accounts', 'services', 'invoices', 'profile', 'support', 'documentation', 'status'];
+        const views = ['dashboard', 'transactions', 'payment-links', 'api-keys', 'webhooks', 'integrations', 'multi-accounts', 'telegram', 'services', 'invoices', 'profile', 'support', 'documentation', 'status'];
         
         function switchView(viewName, btnElement = null) {
             views.forEach(v => { const el = document.getElementById('view-' + v); if(el) el.classList.add('hidden'); });
             const targetView = document.getElementById('view-' + viewName);
             if(targetView) targetView.classList.remove('hidden');
             
-            const titles = { 'dashboard': 'Dashboard', 'transactions': 'Transactions', 'payment-links': 'Payment Links', 'api-keys': 'API Keys', 'webhooks': 'Webhooks', 'integrations': 'Integrations', 'multi-accounts': 'Multi-Accounts', 'services': 'My Services', 'invoices': 'Invoices', 'profile': 'Profile', 'support': 'Support Tickets', 'documentation': 'Documentation', 'status': 'System Status' };
+            const titles = { 
+                'dashboard': 'Dashboard', 
+                'transactions': 'Transactions', 
+                'payment-links': 'Payment Links', 
+                'api-keys': 'API Keys', 
+                'webhooks': 'Webhooks', 
+                'integrations': 'Integrations', 
+                'multi-accounts': 'Multi-Accounts', 
+                'telegram': 'Telegram Bot',
+                'services': 'My Services', 
+                'invoices': 'Invoices', 
+                'profile': 'Profile', 
+                'support': 'Support Tickets', 
+                'documentation': 'Documentation', 
+                'status': 'System Status' 
+            };
             document.getElementById('pageTitle').innerText = titles[viewName] || 'Dashboard';
 
             document.querySelectorAll('.sidebar-link').forEach(el => {
@@ -758,6 +821,22 @@ if (!empty($userApiKey)) {
                 if(result.ok) { showToast('Settings saved successfully!'); setTimeout(() => window.location.reload(), 1000); } 
                 else { showToast(result.error || 'Failed to save', 'error'); }
             } catch(e) { showToast('Network error', 'error'); } finally { btn.innerText = 'Verify & Connect'; btn.disabled = false; }
+        }
+
+        async function saveTelegram(e) {
+            e.preventDefault();
+            const btn = document.getElementById('saveTgBtn');
+            btn.innerText = 'Saving...'; btn.disabled = true;
+            const data = {
+                telegram_bot_token: document.getElementById('tgToken').value.trim(),
+                telegram_chat_id: document.getElementById('tgChatId').value.trim()
+            };
+            try {
+                const res = await fetch('/api/save_telegram.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+                const result = await res.json();
+                if(result.ok) { showToast('Telegram Bot saved successfully!'); setTimeout(() => window.location.reload(), 1000); } 
+                else { showToast(result.error || 'Failed to save', 'error'); }
+            } catch(e) { showToast('Network error', 'error'); } finally { btn.innerText = 'Save Configuration'; btn.disabled = false; }
         }
 
         async function generateLink() {
@@ -904,7 +983,7 @@ if (!empty($userApiKey)) {
                                 ${priorityOptions}
                             </select>
                             <button onclick="editAccount('${id}')" class="text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">Edit</button>
-                            ${priority != 1 ? `<button onclick="deleteAccount('${id}')" class="text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">Delete</button>` : ''}
+                            \( {priority != 1 ? `<button onclick="deleteAccount(' \){id}')" class="text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">Delete</button>` : ''}
                         </div>
                     </div>
                 `;
