@@ -100,7 +100,7 @@ if ($action === 'get_payments') {
     exit;
 }
 
-// 3. CREATE ORDER (🔥 Auto-Switch Logic Fixed)
+// 3. CREATE ORDER
 if ($action === 'create_order') {
     $amount = floatval($input['amount'] ?? 0);
     $apiKey = $input['api_key'] ?? '';
@@ -119,18 +119,15 @@ if ($action === 'create_order') {
     $accounts = $userData['accounts'] ?? [];
     $settings = $userData['settings'] ?? [];
 
-    // Default fallback
     $userUpiId = $userData['upi_id'] ?? ($settings['upi_id'] ?? '');
     $merchantName = $userData['merchant_name'] ?? ($settings['merchant_name'] ?? 'GOKUxFAMAAP');
     $accountId = 'default';
 
-    // Auto-switch logic
     if (!empty($accounts)) {
         $bestAccount = null;
         $lowestPriority = 999;
         foreach ($accounts as $accId => $acc) {
             if (empty($acc['upi'])) continue;
-            
             $count = (int)($acc['payment_count'] ?? 0);
             $priority = (int)($acc['priority'] ?? 99);
             
@@ -157,7 +154,7 @@ if ($action === 'create_order') {
 
     $database->getReference('orders/' . $orderId)->set([
         'user_id'       => $userId,
-        'account_id'    => $accountId, // Save account ID for worker
+        'account_id'    => $accountId,
         'upi_id'        => $userUpiId,
         'merchant_name' => $merchantName, 
         'amount'        => $amount,
@@ -174,7 +171,7 @@ if ($action === 'create_order') {
     exit;
 }
 
-// 4. VERIFY ORDER
+// 4. VERIFY ORDER (🔥 FIXED: Strict UPI & Amount matching)
 if ($action === 'verify_order') {
     $orderId = $input['order_id'] ?? '';
     $utr     = trim($input['utr'] ?? '');
@@ -211,6 +208,7 @@ if ($action === 'verify_order') {
     }
 
     $userId   = $order['user_id'] ?? '';
+    $orderUpi = trim($order['upi_id'] ?? ''); // Order ni UPI ID
     $payments = $database->getReference('payments/' . $userId)->getValue() ?: [];
 
     $found         = false;
@@ -220,11 +218,13 @@ if ($action === 'verify_order') {
     foreach ($payments as $p) {
         $dbUtr = strtoupper((string)($p['utr'] ?? ''));
         $dbTxn = strtoupper((string)($p['transaction_id'] ?? ''));
-        
+        $receivedIn = trim($p['received_in'] ?? ''); // Kaya UPI ma aavi
+
         $matchUtr = ($dbUtr !== '' && (strpos($dbUtr, $inputUtr) !== false || strpos($inputUtr, $dbUtr) !== false));
         $matchTxn = ($dbTxn !== '' && (strpos($dbTxn, $inputUtr) !== false || strpos($inputUtr, $dbTxn) !== false));
 
-        if ($matchUtr || $matchTxn) {
+        // 🔥 FIX: Match UTR AND Match UPI ID (jo received_in khali na hoy to)
+        if (($matchUtr || $matchTxn) && (empty($receivedIn) || $receivedIn === $orderUpi)) {
             $found = true;
             $matchedAmount = (float)($p['amount'] ?? 0);
             break;
@@ -232,7 +232,7 @@ if ($action === 'verify_order') {
     }
 
     if (!$found) {
-        echo json_encode(["success" => false, "error" => "UTR not found. Please wait 1-2 minutes and try again."]);
+        echo json_encode(["success" => false, "error" => "UTR not found for this specific UPI ID."]);
         exit;
     }
 
