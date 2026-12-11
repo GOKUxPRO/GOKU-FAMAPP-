@@ -142,12 +142,11 @@ while (true) {
 
                     echo "   ✅ Saved Payment: ₹{$amount} | UTR: {$utr}\n";
 
-                    // 🔥 FIX: Check UTR Lock before matching
                     $utrLockRef = 'utr_locks/' . md5($utr);
                     $existingLock = $database->getReference($utrLockRef)->getValue();
 
                     if ($existingLock) {
-                        echo "   ⚠️ UTR {$utr} was already used for order {$existingLock}. Skipping match.\n";
+                        echo "   ⚠️ UTR {$utr} was already used. Skipping match.\n";
                     } else {
                         $matched = false;
                         foreach ($pendingOrders as $oid => $pendingAmount) {
@@ -159,7 +158,6 @@ while (true) {
                                     'completed_at' => time(),
                                 ]);
                                 
-                                // Lock the UTR
                                 $database->getReference($utrLockRef)->set($oid);
                                 
                                 echo "   🎯 Auto-matched Order: {$oid} → PAID\n";
@@ -170,6 +168,15 @@ while (true) {
                                     $database->getReference("users/$userId/accounts/$accId/payment_count")->set($currentCount + 1);
                                     echo "   🔄 Count updated for Account: {$accId}\n";
                                 }
+
+                                // 🔥 Send Telegram Notification for Payment Success
+                                $chatId = $user['telegram_chat_id'] ?? '';
+                                $botToken = $user['telegram_bot_token'] ?? '';
+                                if ($chatId && $botToken) {
+                                    $msg = "✅ *Payment Received!*\n\n💰 Amount: ₹{$amount}\n🆔 Order ID: {$oid}\n🧾 UTR: {$utr}\n🏦 UPI ID: {$expectedUpi}";
+                                    @file_get_contents("https://api.telegram.org/bot{$botToken}/sendMessage?chat_id={$chatId}&text=" . urlencode($msg) . "&parse_mode=Markdown");
+                                }
+                                
                                 break; 
                             }
                         }
