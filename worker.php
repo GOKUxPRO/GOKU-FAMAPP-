@@ -2,89 +2,97 @@
 set_time_limit(0);
 require __DIR__ . '/db.php';
 
-echo "🚀 Worker Started...\n";
-
-function _get_creds(array $u): array {
-    $email = $u['email'] ?? ($u['settings']['gmail'] ?? '');
-    $enc   = $u['app_password'] ?? ($u['settings']['app_password'] ?? '');
-    $upi   = $u['upi_id'] ?? ($u['settings']['upi_id'] ?? '');
-    return [trim((string)$email), $enc, $upi];
-}
+echo "🚀 Smart Worker Started...\n";
 
 while (true) {
     $processedCount = 0;
-    $userCount      = 0;
+    $activeAccounts = [];
 
     try {
-        $allUsers  = $database->getReference('users')->getValue() ?: [];
-        $userCount = count($allUsers);
-        echo "👥 Users in Firebase: {$userCount}\n";
+        // 🔥 STEP 1: Fetch Fakt Pending Orders karo
+        $allOrders = $database->getReference('orders')->getValue() ?: [];
+        $now = time();
 
-        foreach ($allUsers as $userId => $user) {
-            if (!is_array($user)) continue;
+        foreach ($allOrders as $oid => $order) {
+            if (($order['status'] ?? '') === 'pending') {
+                $createdAt = $order['created_at'] ?? $now;
+                
+                // Jo order 10 minute thi juno hoy to expire karo
+                if (($now - $createdAt) > 600) {
+                    $database->getReference('orders/' . $oid . '/status')->set('expired');
+                    echo "⏰ Order Expired: {$oid}\n";
+                } else {
+                    $uid = $order['user_id'] ?? '';
+                    $accId = $order['account_id'] ?? 'default';
+                    $upi = $order['upi_id'] ?? '';
+                    $amount = (float)($order['amount'] ?? 0);
 
-            $status = strtolower(trim($user['status'] ?? ($user['settings']['status'] ?? 'active')));
-            if ($status !== 'active') continue;
-
-            // 🔥 Check Accounts System
-            $accounts = $user['accounts'] ?? [];
-            $gmailAccountsToCheck = [];
-
-            if (!empty($accounts)) {
-                foreach ($accounts as $accId => $acc) {
-                    if (!empty($acc['email']) && !empty($acc['password'])) {
-                        $gmailAccountsToCheck[] = [
-                            'email' => $acc['email'],
-                            'pass' => decrypt_pass($acc['password']),
-                            'id' => $accId,
-                            'upi' => trim($acc['upi'] ?? '') // 🔥 Add UPI ID here
-                        ];
+                    if ($uid && $upi) {
+                        $key = $uid . '_' . $accId;
+                        if (!isset($activeAccounts[$key])) {
+                            $activeAccounts[$key] = [
+                                'uid' => $uid,
+                                'accId' => $accId,
+                                'upi' => $upi,
+                                'orders' => []
+                            ];
+                        }
+                        $activeAccounts[$key]['orders'][$oid] = $amount;
                     }
                 }
-            } 
-            
-            // Fallback to old settings
-            if (empty($gmailAccountsToCheck)) {
-                list($email, $encPass, $upiId) = _get_creds($user);
-                if ($email && $encPass) {
-                    $gmailAccountsToCheck[] = [
-                        'email' => $email,
-                        'pass' => decrypt_pass($encPass),
-                        'id' => 'default',
-                        'upi' => trim($upiId)
-                    ];
-                }
+            }
+        }
+
+        // Jo koi active order na hoy
+        if (empty($activeAccounts)) {
+            echo "💤 No active pending orders. Sleeping 10s...\n";
+            sleep(10);
+            continue;
+        }
+
+        echo "🔍 Found " . count($activeAccounts) . " active account(s) to process.\n";
+
+        // 🔥 STEP 2: Fakt Active Accounts ne check karo
+        foreach ($activeAccounts as $data) {
+            $userId = $data['uid'];
+            $accId = $data['accId'];
+            $expectedUpi = $data['upi'];
+            $pendingOrders = $data['orders'];
+
+            $user = $database->getReference('users/' . $userId)->getValue();
+            if (!$user) continue;
+
+            $email = '';
+            $encPass = '';
+
+            if (isset($user['accounts'][$accId])) {
+                $email = $user['accounts'][$accId]['email'] ?? '';
+                $encPass = $user['accounts'][$accId]['password'] ?? '';
+            } else {
+                $email = $user['settings']['gmail'] ?? ($user['email'] ?? '');
+                $encPass = $user['settings']['app_password'] ?? ($user['app_password'] ?? '');
             }
 
-            foreach ($gmailAccountsToCheck as $accData) {
-                $email = $accData['email'];
-                $pass = $accData['pass'];
-                $accId = $accData['id'];
-                $accountUpi = $accData['upi']; // Current account's UPI ID
+            if (!$email || !$encPass) continue;
 
-                if (!$pass) {
-                    echo "❌ DECRYPT FAILED for {$email}\n";
-                    continue;
-                }
+            $pass = decrypt_pass($encPass);
+            if (!$pass) {
+                echo "❌ DECRYPT FAILED for {$email}\n";
+                continue;
+            }
 
-                echo "🔐 Processing: {$email} | UPI: {$accountUpi}\n";
+            echo "📧 Checking Gmail for Order Account: {$email} (Expected UPI: {$expectedUpi})\n";
 
-                $inbox = @imap_open("{imap.gmail.com:993/imap/ssl}INBOX", $email, $pass);
-                if (!$inbox) {
-                    echo "❌ IMAP login failed for {$email}: " . imap_last_error() . "\n";
-                    continue;
-                }
+            $inbox = @imap_open("{imap.gmail.com:993/imap/ssl}INBOX", $email, $pass);
+            if (!$inbox) {
+                echo "❌ IMAP Login Failed for {$email}\n";
+                continue;
+            }
 
-                $emails = @imap_search($inbox, 'FROM "famapp"');
-                if ($emails === false || empty($emails)) {
-                    imap_close($inbox);
-                    continue;
-                }
-
-                echo "📬 " . count($emails) . " FamApp email(s) found\n";
-
+            $emails = @imap_search($inbox, 'FROM "famapp"');
+            if ($emails) {
                 rsort($emails);
-                $recentEmails = array_slice($emails, 0, 15);
+                $recentEmails = array_slice($emails, 0, 10);
 
                 foreach ($recentEmails as $email_number) {
                     $header = @imap_headerinfo($inbox, $email_number);
@@ -92,6 +100,7 @@ while (true) {
 
                     $rawMsgId = $header->message_id ?? ($header->subject ?? '') . '|' . ($header->date ?? '');
                     if (empty($rawMsgId)) continue;
+                    
                     $message_id = md5($userId . '|' . $rawMsgId);
 
                     if ($database->getReference('processed_emails/' . $message_id)->getValue()) continue;
@@ -130,28 +139,15 @@ while (true) {
                         'utr'            => $utr,
                         'created_at'     => time(),
                         'source_msg_id'  => $message_id,
-                        'received_in'    => $accountUpi // 🔥 Save which UPI received this payment
+                        'received_in'    => $expectedUpi
                     ]);
 
                     echo "   ✅ Saved Payment: ₹{$amount} | UTR: {$utr}\n";
 
-                    // Auto-Match Pending Orders
-                    $orders = $database->getReference('orders')->getValue() ?: [];
-                    $matchedOrders = 0;
-
-                    foreach ($orders as $oid => $o) {
-                        $orderUserId = $o['user_id'] ?? '';
-                        $orderUpiId  = trim($o['upi_id'] ?? ''); 
-                        
-                        // 🔥 CRITICAL FIX: Match Amount AND UPI ID strictly!
-                        $isUpiMatch = (empty($orderUpiId) || $orderUpiId === $accountUpi);
-
-                        if (
-                            $orderUserId === $userId && 
-                            ($o['status'] ?? '') === 'pending' && 
-                            abs((float)($o['amount'] ?? 0) - $amount) < 0.01 &&
-                            $isUpiMatch
-                        ) {
+                    // 🔥 STEP 3: Match with specific pending orders
+                    $matched = false;
+                    foreach ($pendingOrders as $oid => $pendingAmount) {
+                        if (abs($pendingAmount - $amount) < 0.01) {
                             $database->getReference('orders/' . $oid)->update([
                                 'status'       => 'paid',
                                 'is_completed' => true,
@@ -159,33 +155,33 @@ while (true) {
                                 'completed_at' => time(),
                             ]);
                             echo "   🎯 Auto-matched Order: {$oid} → PAID\n";
-                            $matchedOrders++;
+                            $matched = true;
 
-                            // 🔥 Increment Payment Count for this specific account
-                            if ($accId !== 'default') {
-                                $currentCount = (int)($database->getReference("users/$userId/accounts/$accId/payment_count")->getValue() ?: 0);
-                                $database->getReference("users/$userId/accounts/$accId/payment_count")->set($currentCount + 1);
-                                echo "   🔄 Payment count updated for Account: {$accId} ({$currentCount}+1)\n";
-                            }
-                            break;
+                            // 🔥 FIX: Removed the condition (if $accId !== 'default')
+                            // Have dar ek account nu count update thashe
+                            $currentCount = (int)($database->getReference("users/$userId/accounts/$accId/payment_count")->getValue() ?: 0);
+                            $database->getReference("users/$userId/accounts/$accId/payment_count")->set($currentCount + 1);
+                            echo "   🔄 Count updated for Account: {$accId}\n";
+                            
+                            break; 
                         }
                     }
 
-                    if ($matchedOrders === 0) {
-                        echo "   ⚠️  No matching pending order found for ₹{$amount} (UPI: {$accountUpi})\n";
+                    if (!$matched) {
+                        echo "   ⚠️  Amount ₹{$amount} matched, but no exact pending order found.\n";
                     }
 
                     $database->getReference('processed_emails/' . $message_id)->set(time());
                     $processedCount++;
                 }
-
-                imap_close($inbox);
             }
+
+            imap_close($inbox);
         }
     } catch (\Throwable $e) {
         echo "💥 Error: " . $e->getMessage() . "\n";
     }
 
-    echo "Cycle complete. Users: {$userCount} | Processed: {$processedCount}. Sleeping 10s...\n\n";
+    echo "Cycle complete. Accounts Checked: " . count($activeAccounts) . " | Processed: {$processedCount}. Sleeping 10s...\n\n";
     sleep(10);
 }
