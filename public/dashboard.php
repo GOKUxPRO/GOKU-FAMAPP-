@@ -11,7 +11,7 @@ $userApiKey = $userData['api_key'] ?? '';
 $settings = $userData['settings'] ?? [];
 $profile = $userData['profile'] ?? [];
 
-// 🔥 Fetch Multi-Accounts Data
+// Fetch Multi-Accounts Data
 $existingAccounts = $database->getReference('users/' . $uid . '/accounts')->getValue() ?: [];
 
 $existingGmail = $settings['gmail'] ?? ($userData['email'] ?? '');
@@ -19,7 +19,7 @@ $existingUpi = $settings['upi_id'] ?? ($userData['upi_id'] ?? '');
 $existingMerchant = $settings['merchant_name'] ?? ($userData['merchant_name'] ?? 'GOKUxFAMAAP');
 $isImapConnected = !empty($existingGmail) && !empty($settings['app_password']);
 
-// 🔥 Auto-sync Integrations account to Multi-Accounts if missing
+// Auto-sync Integrations account to Multi-Accounts if missing
 if (!empty($existingGmail) && !empty($settings['app_password'])) {
     if (!isset($existingAccounts['default'])) {
         $existingAccounts['default'] = [
@@ -34,7 +34,21 @@ if (!empty($existingGmail) && !empty($settings['app_password'])) {
     }
 }
 
-// 🔥 Telegram Details
+// 🔥 FIX: Strip encrypted password from accounts BEFORE sending to browser
+$safeAccounts = [];
+foreach ($existingAccounts as $id => $acc) {
+    if (isset($acc['password'])) unset($acc['password']);
+    $safeAccounts[$id] = $acc;
+}
+
+// 🔥 FIX: Masked key must match real prefix (gk_ OR pay_)
+$maskedKey = 'Not generated yet';
+if (!empty($userApiKey)) {
+    $prefix = str_starts_with($userApiKey, 'pay_') ? 'pay_' : 'gk_';
+    $maskedKey = $prefix . str_repeat('•', 24) . substr($userApiKey, -4);
+}
+
+// Telegram Details
 $existingTgToken = $userData['telegram_bot_token'] ?? '';
 $existingTgChatId = $userData['telegram_chat_id'] ?? '';
 
@@ -66,12 +80,6 @@ uasort($userOrders, function($a, $b) {
 });
 
 $merchantId = 'MID-' . strtoupper(substr(md5($uid), 0, 10));
-
-$maskedKey = 'Not generated yet';
-if (!empty($userApiKey)) {
-    $suffix = substr($userApiKey, -3); 
-    $maskedKey = 'gk_••••••••••••••••••••••••••••••••' . $suffix;
-}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -79,30 +87,24 @@ if (!empty($userApiKey)) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - FamGateway</title>
-    
+
     <link rel="icon" type="image/png" href="assets/images/G.png?v=4">
     <link rel="shortcut icon" type="image/png" href="assets/images/G.png?v=4">
     <link rel="apple-touch-icon" href="assets/images/G.png?v=4">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style> 
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; } 
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; }
         .sidebar-link.active { background-color: #2563eb; color: #ffffff; font-weight: 600; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
-        
-        #mobile-drawer { 
-            transition: transform 0.3s ease-in-out; 
-        }
-        #mobile-drawer.open { 
-            transform: translateX(0); 
-        }
-        #drawer-overlay { 
-            transition: opacity 0.3s ease-in-out; 
-        }
+
+        #mobile-drawer { transition: transform 0.3s ease-in-out; }
+        #mobile-drawer.open { transform: translateX(0); }
+        #drawer-overlay { transition: opacity 0.3s ease-in-out; }
     </style>
 </head>
 <body class="flex h-screen overflow-hidden text-slate-800">
@@ -112,7 +114,7 @@ if (!empty($userApiKey)) {
         <div class="p-6 flex items-center border-b border-slate-800">
             <img src="assets/images/logo2.png" alt="FamGateway" class="h-8 object-contain">
         </div>
-        
+
         <nav class="flex-1 px-3 space-y-1 overflow-y-auto py-4 no-scrollbar">
             <p class="text-[10px] font-bold text-slate-500 mb-2 px-3 tracking-wider uppercase">MAIN</p>
             <button onclick="switchView('dashboard', this)" class="sidebar-link active flex items-center gap-3 px-3 py-2 rounded-lg transition hover:bg-slate-800 w-full text-left">
@@ -135,7 +137,7 @@ if (!empty($userApiKey)) {
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                 Webhooks
             </button>
-            
+
             <p class="text-[10px] font-bold text-slate-500 mt-6 mb-2 px-3 tracking-wider uppercase">SETTINGS</p>
             <button onclick="switchView('integrations', this)" class="sidebar-link flex items-center gap-3 px-3 py-2 hover:bg-slate-800 hover:text-white rounded-lg transition w-full text-left">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
@@ -184,7 +186,7 @@ if (!empty($userApiKey)) {
 
     <!-- Main Content -->
     <main class="flex-1 h-full overflow-y-auto relative flex flex-col min-w-0">
-        
+
         <header class="bg-white border-b px-4 md:px-8 py-4 flex justify-between items-center sticky top-0 z-30">
             <div class="flex items-center gap-4">
                 <button onclick="toggleMobileDrawer()" class="lg:hidden text-slate-500 hover:text-slate-800">
@@ -192,7 +194,7 @@ if (!empty($userApiKey)) {
                 </button>
                 <h2 class="text-lg md:text-xl font-bold text-slate-800" id="pageTitle">Dashboard</h2>
             </div>
-            
+
             <div class="flex items-center gap-3 md:gap-4">
                 <button onclick="openApiModal()" class="bg-[#2563eb] text-white px-3 md:px-4 py-2 rounded-lg font-bold text-xs md:text-sm shadow-md hover:bg-blue-700 transition hidden sm:block">Get API Key</button>
                 <img src="<?= htmlspecialchars($user['picture'] ?? 'https://ui-avatars.com/api/?name='.urlencode($user['name'] ?? 'User').'&background=0f172a&color=fff') ?>" class="w-8 h-8 md:w-9 md:h-9 rounded-full border border-slate-200 object-cover">
@@ -200,16 +202,17 @@ if (!empty($userApiKey)) {
         </header>
 
         <div class="p-4 md:p-8 flex-1">
-            
+
             <!-- VIEW: DASHBOARD -->
             <div id="view-dashboard">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div>
-                        <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Good evening, <?= explode(' ', $user['name'] ?? 'User')[0] ?> 👋</h1>
+                        <!-- 🔥 FIX: htmlspecialchars on name (XSS) -->
+                        <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Good evening, <?= htmlspecialchars(explode(' ', $user['name'] ?? 'User')[0] ?? 'User') ?> 👋</h1>
                         <p class="text-sm text-slate-500">Here's what's happening with your API today.</p>
                     </div>
-                    <div class="flex gap-2">
-                        <div class="bg-white border px-3 py-1.5 rounded-full text-xs font-semibold text-slate-600 flex items-center gap-2 shadow-sm">MID: <?= $merchantId ?></div>
+                    <div class="flex gap-2 flex-wrap">
+                        <div class="bg-white border px-3 py-1.5 rounded-full text-xs font-semibold text-slate-600 flex items-center gap-2 shadow-sm">MID: <?= htmlspecialchars($merchantId) ?></div>
                         <div class="<?= $isImapConnected ? 'bg-emerald-50 border-emerald-200 text-emerald-600' : 'bg-orange-50 border-orange-200 text-orange-600' ?> border px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm">
                             <?= $isImapConnected ? 'IMAP Sync Healthy' : 'IMAP Not Configured' ?>
                         </div>
@@ -347,7 +350,7 @@ if (!empty($userApiKey)) {
                                             <td class="p-4 text-slate-500 font-mono text-xs"><?= !empty($o['utr']) ? htmlspecialchars($o['utr']) : '--' ?></td>
                                             <td class="p-4">
                                                 <?php $st = $o['status'] ?? 'pending'; $bg = $st === 'paid' ? 'bg-green-100 text-green-700' : ($st === 'expired' ? 'bg-slate-100 text-slate-700' : 'bg-yellow-100 text-yellow-700'); ?>
-                                                <span class="px-2 py-1 rounded text-[10px] uppercase font-bold <?= $bg ?>"><?= $st ?></span>
+                                                <span class="px-2 py-1 rounded text-[10px] uppercase font-bold <?= $bg ?>"><?= htmlspecialchars($st) ?></span>
                                             </td>
                                             <td class="p-4 text-slate-500 text-xs"><?= date('M d, Y h:i A', $o['created_at'] ?? time()) ?></td>
                                         </tr>
@@ -369,7 +372,7 @@ if (!empty($userApiKey)) {
                 <div class="bg-white rounded-2xl border shadow-sm mb-6 p-5 md:p-6">
                     <h3 class="font-bold text-sm text-slate-800 mb-1 flex items-center gap-2">Generate Payment Link</h3>
                     <p class="text-xs text-slate-500 mb-4">Create an instant checkout link with auto-generated ID to share with your customers.</p>
-                    
+
                     <div class="flex flex-col md:flex-row gap-3 items-end">
                         <div class="w-full md:w-1/4">
                             <div class="relative">
@@ -390,7 +393,7 @@ if (!empty($userApiKey)) {
                 <div class="bg-white rounded-2xl border shadow-sm p-5 md:p-6">
                     <h3 class="font-bold text-sm text-slate-800 mb-1 flex items-center gap-2">My Payment Links</h3>
                     <p class="text-xs text-slate-500 mb-4">Manage your active and expired payment links.</p>
-                    
+
                     <div class="overflow-x-auto border rounded-lg">
                         <table class="w-full text-left border-collapse whitespace-nowrap">
                             <thead>
@@ -412,11 +415,11 @@ if (!empty($userApiKey)) {
                                         <td class="p-3 font-bold text-slate-800">₹<?= number_format((float)($o['amount'] ?? 0), 2) ?></td>
                                         <td class="p-3">
                                             <?php $st = $o['status'] ?? 'pending'; $bg = $st === 'paid' ? 'bg-emerald-100 text-emerald-700' : ($st === 'expired' ? 'bg-slate-100 text-slate-700' : 'bg-yellow-100 text-yellow-700'); ?>
-                                            <span class="px-2 py-1 rounded text-[10px] uppercase font-bold <?= $bg ?>"><?= $st ?></span>
+                                            <span class="px-2 py-1 rounded text-[10px] uppercase font-bold <?= $bg ?>"><?= htmlspecialchars($st) ?></span>
                                         </td>
                                         <td class="p-3 text-slate-500 text-xs"><?= date('M d, Y h:i A', $o['created_at'] ?? time()) ?></td>
                                         <td class="p-3">
-                                            <button onclick="navigator.clipboard.writeText('<?= 'https://'.$_SERVER['HTTP_HOST'].'/checkout.php?order_id='.$oid ?>'); showToast('Link Copied!')" class="text-blue-600 hover:bg-blue-50 p-1.5 rounded transition">Copy</button>
+                                            <button onclick="navigator.clipboard.writeText('<?= 'https://'.htmlspecialchars($_SERVER['HTTP_HOST'] ?? 'localhost').'/checkout.php?order_id='.htmlspecialchars($oid) ?>'); showToast('Link Copied!')" class="text-blue-600 hover:bg-blue-50 p-1.5 rounded transition">Copy</button>
                                         </td>
                                     </tr>
                                     <?php endforeach; ?>
@@ -452,18 +455,18 @@ if (!empty($userApiKey)) {
                             <span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active</span>
                         </div>
                     </div>
-                    
-                    <div class="flex gap-2 mb-4">
+
+                    <div class="flex gap-2 mb-4 flex-wrap">
                         <button onclick="toggleApiKey()" class="border border-slate-200 text-slate-600 px-3 py-1.5 rounded text-xs font-semibold hover:bg-slate-50 flex items-center gap-1">Reveal</button>
                         <button onclick="copyApiKey()" class="border border-slate-200 text-slate-600 px-3 py-1.5 rounded text-xs font-semibold hover:bg-slate-50 flex items-center gap-1">Copy</button>
                         <button onclick="rollKey()" class="border border-red-200 text-red-600 px-3 py-1.5 rounded text-xs font-semibold hover:bg-red-50 flex items-center gap-1">Roll Key</button>
                     </div>
 
-                    <div class="bg-slate-50 border rounded-lg p-3 flex items-center justify-between">
-                        <span class="font-mono text-sm text-slate-600 tracking-widest" id="apiKeyDisplay" data-key="<?= htmlspecialchars($userApiKey) ?>">
-                            <?= $maskedKey ?>
+                    <div class="bg-slate-50 border rounded-lg p-3 flex items-center justify-between gap-3">
+                        <span class="font-mono text-sm text-slate-600 tracking-widest break-all" id="apiKeyDisplay" data-key="<?= htmlspecialchars($userApiKey) ?>">
+                            <?= htmlspecialchars($maskedKey) ?>
                         </span>
-                        <span class="bg-slate-200 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">Server Secret</span>
+                        <span class="bg-slate-200 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded shrink-0">Server Secret</span>
                     </div>
                 </div>
             </div>
@@ -543,7 +546,7 @@ if (!empty($userApiKey)) {
                             <label class="block text-xs font-bold text-slate-700 mb-1">Google App Password (16-digit)</label>
                             <input type="password" id="app_password" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="xxxx xxxx xxxx xxxx">
                         </div>
-                        
+
                         <input type="hidden" id="merchant_name" value="<?= htmlspecialchars($existingMerchant) ?>">
 
                         <div class="flex justify-end mt-6 border-t pt-4">
@@ -555,7 +558,7 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: MULTI-ACCOUNTS 🔥 -->
+            <!-- VIEW: MULTI-ACCOUNTS -->
             <div id="view-multi-accounts" class="hidden">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div>
@@ -570,7 +573,7 @@ if (!empty($userApiKey)) {
                 </div>
             </div>
 
-            <!-- 🔥 VIEW: TELEGRAM BOT 🔥 -->
+            <!-- VIEW: TELEGRAM BOT -->
             <div id="view-telegram" class="hidden">
                 <div class="mb-6">
                     <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-1">Telegram Bot</h1>
@@ -594,7 +597,7 @@ if (!empty($userApiKey)) {
                             <input type="text" id="tgToken" value="<?= htmlspecialchars($existingTgToken) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ...">
                             <p class="text-[10px] text-slate-500 mt-1">Get this from @BotFather on Telegram.</p>
                         </div>
-                        
+
                         <div class="mb-4">
                             <label class="block text-xs font-bold text-slate-700 mb-1">Your Chat ID (Owner ID)</label>
                             <input type="text" id="tgChatId" value="<?= htmlspecialchars($existingTgChatId) ?>" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition" placeholder="e.g. 123456789">
@@ -622,7 +625,7 @@ if (!empty($userApiKey)) {
 
     <!-- Mobile Drawer Overlay -->
     <div id="drawer-overlay" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 lg:hidden" onclick="toggleMobileDrawer()"></div>
-    
+
     <!-- Mobile Drawer -->
     <aside id="mobile-drawer" class="fixed inset-y-0 right-0 w-64 bg-[#0f172a] text-slate-300 flex flex-col h-full z-50 transform translate-x-full lg:hidden shadow-2xl">
         <div class="p-6 flex justify-between items-center border-b border-slate-800">
@@ -694,29 +697,31 @@ if (!empty($userApiKey)) {
     </div>
 
     <script>
-        const USER_API_KEY = <?= json_encode($userApiKey) ?>;
-        const MASKED_API_KEY = <?= json_encode($maskedKey) ?>;
-        const EXISTING_ACCOUNTS = <?= json_encode($existingAccounts) ?>;
+        // 🔥 FIX: pass safe values with JSON_HEX flags
+        const USER_API_KEY = <?= json_encode($userApiKey, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+        const MASKED_API_KEY = <?= json_encode($maskedKey, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+        const EXISTING_ACCOUNTS = <?= json_encode($safeAccounts, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
-        // 🔥 FIXED MOBILE DRAWER FUNCTION
+        // 🔥 FIX: escapeHtml helper for XSS-safe rendering
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        // MOBILE DRAWER
         function toggleMobileDrawer() {
             const drawer = document.getElementById('mobile-drawer');
             const overlay = document.getElementById('drawer-overlay');
 
             if (drawer.classList.contains('open')) {
-                // Close
                 drawer.classList.remove('open');
                 overlay.classList.add('opacity-0');
-                setTimeout(() => {
-                    overlay.classList.add('hidden');
-                }, 300);
+                setTimeout(() => { overlay.classList.add('hidden'); }, 300);
             } else {
-                // Open
                 drawer.classList.add('open');
                 overlay.classList.remove('hidden');
-                setTimeout(() => {
-                    overlay.classList.remove('opacity-0');
-                }, 10);
+                setTimeout(() => { overlay.classList.remove('opacity-0'); }, 10);
             }
         }
 
@@ -730,7 +735,7 @@ if (!empty($userApiKey)) {
             toast.classList.add('opacity-100');
             if(type === 'error') {
                 iconS.classList.add('hidden'); iconE.classList.remove('hidden');
-                toast.classList.replace('bg-slate-900', 'bg-red-600');
+                toast.classList.classList && toast.classList.replace('bg-slate-900', 'bg-red-600');
             } else {
                 iconE.classList.add('hidden'); iconS.classList.remove('hidden');
                 toast.classList.replace('bg-red-600', 'bg-slate-900');
@@ -739,27 +744,27 @@ if (!empty($userApiKey)) {
         }
 
         const views = ['dashboard', 'transactions', 'payment-links', 'api-keys', 'webhooks', 'integrations', 'multi-accounts', 'telegram', 'services', 'invoices', 'profile', 'support', 'documentation', 'status'];
-        
+
         function switchView(viewName, btnElement = null) {
             views.forEach(v => { const el = document.getElementById('view-' + v); if(el) el.classList.add('hidden'); });
             const targetView = document.getElementById('view-' + viewName);
             if(targetView) targetView.classList.remove('hidden');
-            
-            const titles = { 
-                'dashboard': 'Dashboard', 
-                'transactions': 'Transactions', 
-                'payment-links': 'Payment Links', 
-                'api-keys': 'API Keys', 
-                'webhooks': 'Webhooks', 
-                'integrations': 'Integrations', 
-                'multi-accounts': 'Multi-Accounts', 
+
+            const titles = {
+                'dashboard': 'Dashboard',
+                'transactions': 'Transactions',
+                'payment-links': 'Payment Links',
+                'api-keys': 'API Keys',
+                'webhooks': 'Webhooks',
+                'integrations': 'Integrations',
+                'multi-accounts': 'Multi-Accounts',
                 'telegram': 'Telegram Bot',
-                'services': 'My Services', 
-                'invoices': 'Invoices', 
-                'profile': 'Profile', 
-                'support': 'Support Tickets', 
-                'documentation': 'Documentation', 
-                'status': 'System Status' 
+                'services': 'My Services',
+                'invoices': 'Invoices',
+                'profile': 'Profile',
+                'support': 'Support Tickets',
+                'documentation': 'Documentation',
+                'status': 'System Status'
             };
             document.getElementById('pageTitle').innerText = titles[viewName] || 'Dashboard';
 
@@ -797,7 +802,7 @@ if (!empty($userApiKey)) {
         }
 
         function copyKey() { navigator.clipboard.writeText(document.getElementById('apiKeyText').innerText); showToast('API Key copied!'); }
-        
+
         function copyApiKey() {
             if(!USER_API_KEY) return showToast('No API key to copy', 'error');
             navigator.clipboard.writeText(USER_API_KEY);
@@ -807,8 +812,8 @@ if (!empty($userApiKey)) {
         function toggleApiKey() {
             const el = document.getElementById('apiKeyDisplay');
             if(!USER_API_KEY) return showToast('Generate an API key first', 'error');
-            
-            if(el.innerText.includes('••••')) {
+
+            if(el.innerText.includes('•')) {
                 el.innerText = USER_API_KEY;
                 el.classList.add('bg-yellow-100');
             } else {
@@ -822,7 +827,7 @@ if (!empty($userApiKey)) {
             try {
                 const res = await fetch('/api/generate_key.php', { method: 'POST' });
                 const result = await res.json();
-                if(result.ok) { showToast('New API Key Generated!'); setTimeout(() => window.location.reload(), 1500); } 
+                if(result.ok) { showToast('New API Key Generated!'); setTimeout(() => window.location.reload(), 1500); }
                 else { showToast(result.error || 'Failed to roll key', 'error'); }
             } catch(e) { showToast('Network error', 'error'); }
         }
@@ -833,14 +838,15 @@ if (!empty($userApiKey)) {
             btn.innerText = 'Saving...'; btn.disabled = true;
             const data = {
                 gmail: document.getElementById('gmail').value,
-                app_password: document.getElementById('app_password').value,
+                // 🔥 FIX: strip spaces before sending
+                app_password: document.getElementById('app_password').value.replace(/\s+/g, ''),
                 upi_id: document.getElementById('upi_id').value,
                 merchant_name: document.getElementById('merchant_name').value
             };
             try {
                 const res = await fetch('/api/connect.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
                 const result = await res.json();
-                if(result.ok) { showToast('Settings saved successfully!'); setTimeout(() => window.location.reload(), 1000); } 
+                if(result.ok) { showToast('Settings saved successfully!'); setTimeout(() => window.location.reload(), 1000); }
                 else { showToast(result.error || 'Failed to save', 'error'); }
             } catch(e) { showToast('Network error', 'error'); } finally { btn.innerText = 'Verify & Connect'; btn.disabled = false; }
         }
@@ -856,7 +862,7 @@ if (!empty($userApiKey)) {
             try {
                 const res = await fetch('/api/save_telegram.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
                 const result = await res.json();
-                if(result.ok) { showToast('Telegram Bot saved successfully!'); setTimeout(() => window.location.reload(), 1000); } 
+                if(result.ok) { showToast('Telegram Bot saved successfully!'); setTimeout(() => window.location.reload(), 1000); }
                 else { showToast(result.error || 'Failed to save', 'error'); }
             } catch(e) { showToast('Network error', 'error'); } finally { btn.innerText = 'Save Configuration'; btn.disabled = false; }
         }
@@ -867,28 +873,24 @@ if (!empty($userApiKey)) {
             if(!USER_API_KEY) return showToast('Please generate an API Key first!', 'error');
 
             try {
-                const res = await fetch('api.php?action=create_order', { 
-                    method: 'POST', headers: {'Content-Type': 'application/json'}, 
+                const res = await fetch('api.php?action=create_order', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ amount: amount, api_key: USER_API_KEY })
                 });
-                
+
                 const textResponse = await res.text();
                 let data;
-                try {
-                    data = JSON.parse(textResponse);
-                } catch (err) {
-                    alert("PHP Error Output: \n" + textResponse);
-                    return showToast('Server Error', 'error');
-                }
+                try { data = JSON.parse(textResponse); }
+                catch (err) { alert("PHP Error Output: \n" + textResponse); return showToast('Server Error', 'error'); }
 
                 if(data.success) {
                     document.getElementById('generatedLinkText').innerText = window.location.origin + '/checkout.php?order_id=' + data.order_id;
                     document.getElementById('linkResultBox').classList.remove('hidden');
                     showToast('Payment link generated!');
                 } else { showToast(data.error || 'Failed to generate link', 'error'); }
-            } catch(e) { 
+            } catch(e) {
                 console.error(e);
-                showToast('Network error', 'error'); 
+                showToast('Network error', 'error');
             }
         }
 
@@ -901,25 +903,27 @@ if (!empty($userApiKey)) {
             e.preventDefault();
             const btn = document.getElementById('saveWebhookBtn');
             btn.innerText = 'Saving...'; btn.disabled = true;
-            
+
             const data = {
                 webhook_url: document.getElementById('webhookUrl').value,
                 webhook_secret: document.getElementById('webhookSecret').value
             };
 
             try {
-                const res = await fetch('/api/save_webhook.php', { 
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, 
-                    body: JSON.stringify(data) 
+                const res = await fetch('/api/save_webhook.php', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
                 });
                 const result = await res.json();
-                
+
                 if(result.ok) {
                     showToast('Webhook saved successfully!');
-                    document.getElementById('webhookSecret').value = result.secret;
+                    if (result.secret) {
+                        document.getElementById('webhookSecret').value = result.secret;
+                    }
                     document.getElementById('testWebhookBtn').disabled = false;
                     document.getElementById('testWebhookBtn').classList.remove('opacity-50', 'cursor-not-allowed');
-                    
+
                     const badge = document.getElementById('webhookStatusBadge');
                     badge.className = 'bg-emerald-100 text-emerald-700 border-emerald-200 border text-xs font-bold px-3 py-1 rounded-full';
                     badge.innerText = 'Active';
@@ -937,11 +941,11 @@ if (!empty($userApiKey)) {
             const btn = document.getElementById('testWebhookBtn');
             const originalText = btn.innerHTML;
             btn.innerHTML = 'Sending...'; btn.disabled = true;
-            
+
             try {
                 const res = await fetch('/api/test_webhook.php', { method: 'POST' });
                 const data = await res.json();
-                
+
                 if (data.ok) {
                     showToast(`Webhook delivered! (HTTP ${data.status})`);
                 } else {
@@ -954,15 +958,13 @@ if (!empty($userApiKey)) {
             }
         }
 
-        // 🔥 MULTI-ACCOUNT LIST VIEW LOGIC 🔥
+        // 🔥 MULTI-ACCOUNT LIST — XSS-safe version
         function renderAccounts() {
             const container = document.getElementById('accountsList');
             if(!container) return;
             container.innerHTML = '';
 
-            const validAccounts = Object.entries(EXISTING_ACCOUNTS).filter(([id, acc]) => {
-                return acc.upi && acc.email;
-            });
+            const validAccounts = Object.entries(EXISTING_ACCOUNTS).filter(([id, acc]) => acc.upi && acc.email);
 
             if (validAccounts.length === 0) {
                 container.innerHTML = `<div class="bg-white p-6 text-center rounded-xl border text-slate-500">No accounts added yet. Click "+ Add Account" to add your first account.</div>`;
@@ -972,11 +974,13 @@ if (!empty($userApiKey)) {
             validAccounts.sort((a, b) => (a[1].priority || 99) - (b[1].priority || 99));
 
             validAccounts.forEach(([id, acc]) => {
-                const merchant = acc.merchant || 'No Name';
-                const email = acc.email;
-                const upi = acc.upi;
-                const count = acc.payment_count || 0;
-                const priority = acc.priority || 99;
+                // 🔥 FIX: escape everything
+                const merchant = escapeHtml(acc.merchant || 'No Name');
+                const email    = escapeHtml(acc.email);
+                const upi      = escapeHtml(acc.upi);
+                const count    = parseInt(acc.payment_count || 0, 10);
+                const priority = parseInt(acc.priority || 99, 10);
+                const safeId   = escapeHtml(id);
 
                 const priorityOptions = `
                     <option value="1" ${priority == 1 ? 'selected' : ''}>1 (Primary)</option>
@@ -1001,15 +1005,15 @@ if (!empty($userApiKey)) {
                             <p class="text-sm font-bold text-slate-700">${count} / 8</p>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap md:flex-nowrap">
-                            <select onchange="updatePriority('${id}', this.value)" class="border rounded-lg px-2 py-1.5 text-xs font-semibold focus:border-blue-500 outline-none bg-white">
+                            <select onchange="updatePriority('${safeId}', this.value)" class="border rounded-lg px-2 py-1.5 text-xs font-semibold focus:border-blue-500 outline-none bg-white">
                                 ${priorityOptions}
                             </select>
-                            <button onclick="editAccount('${id}')" class="text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">Edit</button>
-                            ${priority != 1 ? `<button onclick="deleteAccount('${id}')" class="text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">Delete</button>` : ''}
+                            <button onclick="editAccount('${safeId}')" class="text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">Edit</button>
+                            ${priority != 1 ? `<button onclick="deleteAccount('${safeId}')" class="text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition">Delete</button>` : ''}
                         </div>
                     </div>
                 `;
-                container.innerHTML += html;
+                container.insertAdjacentHTML('beforeend', html);
             });
         }
 
@@ -1020,7 +1024,7 @@ if (!empty($userApiKey)) {
             try {
                 const res = await fetch('/api/save_account.php', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
                 const result = await res.json();
-                if(result.ok) { showToast('Priority updated!'); setTimeout(() => window.location.reload(), 800); } 
+                if(result.ok) { showToast('Priority updated!'); setTimeout(() => window.location.reload(), 800); }
                 else { alert(result.error || 'Failed to update'); }
             } catch(err) { alert('Network error'); }
         }
@@ -1030,6 +1034,7 @@ if (!empty($userApiKey)) {
             document.getElementById('accId').value = '';
             document.getElementById('accModalTitle').innerText = 'Add New Account';
             document.getElementById('accPassword').required = true;
+            document.getElementById('accPassword').placeholder = 'xxxx xxxx xxxx xxxx';
             document.getElementById('accountModal').classList.remove('hidden');
             document.getElementById('accountModal').classList.add('flex');
         }
@@ -1039,8 +1044,9 @@ if (!empty($userApiKey)) {
             if (!acc) return;
             document.getElementById('accId').value = id;
             document.getElementById('accEmail').value = acc.email || '';
-            document.getElementById('accPassword').value = ''; 
+            document.getElementById('accPassword').value = '';
             document.getElementById('accPassword').required = false;
+            document.getElementById('accPassword').placeholder = 'Leave blank to keep current';
             document.getElementById('accUpi').value = acc.upi || '';
             document.getElementById('accMerchant').value = acc.merchant || '';
             document.getElementById('accPriority').value = acc.priority || 1;
@@ -1065,7 +1071,8 @@ if (!empty($userApiKey)) {
             const data = {
                 acc_id: accId,
                 email: document.getElementById('accEmail').value.trim(),
-                password: document.getElementById('accPassword').value,
+                // 🔥 FIX: strip spaces in app password
+                password: document.getElementById('accPassword').value.replace(/\s+/g, ''),
                 upi: document.getElementById('accUpi').value.trim(),
                 merchant: document.getElementById('accMerchant').value.trim(),
                 priority: document.getElementById('accPriority').value
@@ -1081,15 +1088,10 @@ if (!empty($userApiKey)) {
                 const res = await fetch('/api/save_account.php', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
                 const textResponse = await res.text();
                 let result;
-                try {
-                    result = JSON.parse(textResponse);
-                } catch (err) {
-                    alert("PHP Error Output: \n" + textResponse);
-                    btn.innerText = 'Save Account'; btn.disabled = false;
-                    return;
-                }
+                try { result = JSON.parse(textResponse); }
+                catch (err) { alert("PHP Error Output: \n" + textResponse); btn.innerText = 'Save Account'; btn.disabled = false; return; }
 
-                if(result.ok) { showToast('Account saved!'); setTimeout(() => window.location.reload(), 1000); } 
+                if(result.ok) { showToast('Account saved!'); setTimeout(() => window.location.reload(), 1000); }
                 else { alert(result.error || 'Failed to save'); }
             } catch(err) { alert('Network error'); } finally { btn.innerText = 'Save Account'; btn.disabled = false; }
         }
@@ -1099,7 +1101,7 @@ if (!empty($userApiKey)) {
             try {
                 const res = await fetch('/api/delete_account.php', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ acc_id: id }) });
                 const result = await res.json();
-                if(result.ok) { showToast('Account deleted!'); setTimeout(() => window.location.reload(), 1000); } 
+                if(result.ok) { showToast('Account deleted!'); setTimeout(() => window.location.reload(), 1000); }
                 else { alert(result.error || 'Failed to delete'); }
             } catch(err) { alert('Network error'); }
         }
