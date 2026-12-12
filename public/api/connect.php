@@ -10,11 +10,12 @@ if (!$user) { http_response_code(401); echo json_encode(['error' => 'Unauthorize
 $uid  = $user['uid'];
 $data = json_decode(file_get_contents('php://input'), true) ?: [];
 
-$gmail         = trim($data['gmail']          ?? '');
-$appPassword   = trim($data['app_password']   ?? '');
-$upiId         = trim($data['upi_id']         ?? '');
-$merchantName  = trim($data['merchant_name']  ?? '');
-$webhookUrl    = trim($data['webhook_url']    ?? '');
+$gmail        = trim($data['gmail']          ?? '');
+// 🔥 Strip internal spaces (App Password is "xxxx xxxx xxxx xxxx")
+$appPassword  = preg_replace('/\s+/', '', $data['app_password'] ?? '');
+$upiId        = trim($data['upi_id']         ?? '');
+$merchantName = trim($data['merchant_name']  ?? '');
+$webhookUrl   = trim($data['webhook_url']    ?? '');
 $webhookSecret = trim($data['webhook_secret'] ?? '');
 
 if (!$gmail || !$upiId || !$merchantName) {
@@ -22,17 +23,20 @@ if (!$gmail || !$upiId || !$merchantName) {
     exit;
 }
 
-// Webhook URL validate
+if ($appPassword !== '' && strlen($appPassword) !== 16) {
+    echo json_encode(['error' => 'App Password must be exactly 16 characters.']);
+    exit;
+}
+
+// Webhook URL validation
 if ($webhookUrl !== '') {
     if (!filter_var($webhookUrl, FILTER_VALIDATE_URL)) {
-        echo json_encode(['error' => 'Invalid webhook URL.']);
-        exit;
+        echo json_encode(['error' => 'Invalid webhook URL.']); exit;
     }
     $scheme = parse_url($webhookUrl, PHP_URL_SCHEME);
     $host   = parse_url($webhookUrl, PHP_URL_HOST);
     if ($scheme !== 'https' && !in_array($host, ['localhost', '127.0.0.1'], true)) {
-        echo json_encode(['error' => 'Webhook URL must be HTTPS.']);
-        exit;
+        echo json_encode(['error' => 'Webhook URL must be HTTPS.']); exit;
     }
 }
 
@@ -47,7 +51,6 @@ if ($appPassword !== '') {
     $update['app_password'] = encrypt_pass($appPassword);
 }
 
-// Auto-generate webhook secret if URL set and no existing secret
 if ($webhookUrl !== '') {
     $existingSecret = $database->getReference('users/' . $uid . '/webhook_secret')->getValue();
     if ($webhookSecret !== '') {
